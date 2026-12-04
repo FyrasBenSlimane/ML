@@ -1,0 +1,186 @@
+<?php
+// =====================================================================
+// API FULLA — relie l'app Flutter à la base MySQL de XAMPP.
+// URL : http://localhost/fulla_api/api.php?action=...
+// Réponses en JSON. Une seule porte d'entrée, une action par besoin.
+// =====================================================================
+header('Content-Type: application/json; charset=utf-8');
+header('Access-Control-Allow-Origin: *');                       // l'app web tourne sur un autre port
+header('Access-Control-Allow-Headers: Content-Type');
+header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') { http_response_code(204); exit; }
+
+require __DIR__ . '/config.php';
+
+function out($data, int $code = 200): void {
+    http_response_code($code);
+    echo json_encode($data, JSON_UNESCAPED_UNICODE);
+    exit;
+}
+function body(): array {
+    $b = json_decode(file_get_contents('php://input') ?: '[]', true);
+    return is_array($b) ? $b : [];
+}
+function need(array $b, array $keys): void {
+    foreach ($keys as $k) if (!isset($b[$k]) || $b[$k] === '') out(['ok' => false, 'error' => "champ manquant : $k"], 400);
+}
+
+try {
+    $db = new PDO("mysql:host=" . DB_HOST . ";dbname=" . DB_NAME . ";charset=utf8mb4", DB_USER, DB_PASS,
+        [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
+} catch (PDOException $e) {
+    out(['ok' => false, 'error' => 'Base injoignable : lance MySQL dans XAMPP et importe fulla.sql'], 500);
+}
+
+/** Dossier complet d'une patiente (les 3 parties). */
+function patient_full(PDO $db, string $uid): ?array {
+    $st = $db->prepare('SELECT * FROM patients WHERE uid = ?'); $st->execute([$uid]);
+    $p = $st->fetch(); if (!$p) return null;
+
+    $st = $db->prepare('SELECT question, answer, created_at FROM answers WHERE uid = ? ORDER BY id'); $st->execute([$uid]);
+    $p['answers'] = $st->fetchAll();
+
+    $st = $db->prepare('SELECT * FROM analyses WHERE uid = ? ORDER BY id DESC LIMIT 1'); $st->execute([$uid]);
+    $p['analysis'] = $st->fetch() ?: null;
+
+    $st = $db->prepare('SELECT date_label, hour, transport, created_at FROM appointments WHERE uid = ? ORDER BY id DESC LIMIT 1'); $st->execute([$uid]);
+    $p['appointment'] = $st->fetch() ?: null;
+
+    $st = $db->prepare('SELECT steps, risk, threshold, seen_by_patient, sent_at FROM care_plans WHERE uid = ? ORDER BY id DESC LIMIT 1'); $st->execute([$uid]);
+    $cp = $st->fetch();
+    if ($cp) { $cp['steps'] = json_decode($cp['steps'], true); $cp['seen_by_patient'] = (bool)$cp['seen_by_patient']; }
+    $p['care_plan'] = $cp ?: null;
+
+    $st = $db->prepare('SELECT text, created_at FROM patient_questions WHERE uid = ? ORDER BY id'); $st->execute([$uid]);
+    $p['questions'] = $st->fetchAll();
+
+    try {   // table ajoutée par maj_prelevements.sql
+        $st = $db->prepare('SELECT * FROM prelevements WHERE uid = ? ORDER BY id'); $st->execute([$uid]);
+        $p['samples'] = $st->fetchAll();
+    } catch (Throwable $e) { $p['samples'] = []; }
+    try {   // table ajoutée par maj_messages.sql
+        $st = $db->prepare('SELECT text, seen, created_at FROM messages WHERE uid = ? ORDER BY id'); $st->execute([$uid]);
+        $p['messages'] = $st->fetchAll();
+    } catch (Throwable $e) { $p['messages'] = []; }
+    return $p;
+}
+
+$action = $_GET['action'] ?? '';
+$b = body();
+
+switch ($action) {
+
+    case 'ping':
+        out(['ok' => true, 'message' => 'Fulla API en ligne']);
+
+    // ------------------------------------------------------------ COMMUN
+    case 'login_patient':                    // { uid, phone, first_name?, village?, language? }
+        need($b, ['uid', 'phone']);
+        $st = $db->prepare('INSERT INTO patients (uid, phone, first_name, village, language) VALUES (?, ?, ?, ?, ?)
+                            ON DUPLICATE KEY UPDATE
+                              first_name = IF(VALUES(first_name) = "", first_name, VALUES(first_name)),
+                              village    = IF(VALUES(village) = "", village, VALUES(village)),
+                              language   = IF(? = "", language, VALUES(language))');
+        $lang = $b['language'] ?? '';
+        $st->execute([$b['uid'], $b['phone'], $b['first_name'] ?? '', $b['village'] ?? '', $lang ?: 'Arabe tunisien', $lang]);
+        out(['ok' => true, 'patient' => patient_full($db, $b['uid'])]);
+
+    case 'login_staff':                      // { identifiant, password, role }
+        need($b, ['identifiant', 'password', 'role']);
+        $st = $db->prepare('SELECT id, role, identifiant, nom, password_hash FROM users WHERE identifiant = ? AND role = ?');
+        $st->execute([$b['identifiant'], $b['role']]);
+        $u = $st->fetch();
+        if (!$u || !password_verify($b['password'], $u['password_hash'])) out(['ok' => false, 'error' => 'Identifiant ou mot de passe incorrect'], 401);
+        unset($u['password_hash']);
+        out(['ok' => true, 'user' => $u]);
+
+    case 'patient':                          // ?uid=FUL-XXXX
+        $p = patient_full($db, $_GET['uid'] ?? '');
+        $p ? out(['ok' => true, 'patient' => $p]) : out(['ok' => false, 'error' => 'Code inconnu'], 404);
+
+    case 'patients':                         // toutes les patientes (agente, médecin)
+        $uids = $db->query('SELECT uid FROM patients ORDER BY created_at DESC')->fetchAll(PDO::FETCH_COLUMN);
+        out(['ok' => true, 'patients' => array_map(fn($u) => patient_full($db, $u), $uids)]);
+
+    // ------------------------------------------------------------ PARTIE EMNA
+    case 'answers':                          // { uid, answers: [[question, réponse], ...] }
+        need($b, ['uid', 'answers']);
+        $db->beginTransaction();
+        $db->prepare('DELETE FROM answers WHERE uid = ?')->execute([$b['uid']]);
+        $st = $db->prepare('INSERT INTO answers (uid, question, answer) VALUES (?, ?, ?)');
+        foreach ($b['answers'] as $qa) $st->execute([$b['uid'], $qa[0], $qa[1]]);
+        $db->commit();
+        out(['ok' => true]);
+
+    case 'analysis':                         // { uid, values: [5 mesures], score, triage, agent_id? }
+        need($b, ['uid', 'values', 'score', 'triage']);
+        $v = $b['values'];
+        $st = $db->prepare('INSERT INTO analyses (uid, agent_id, worst_perimeter, worst_smoothness, worst_texture, radius_error, worst_concavity, score, triage)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        $st->execute([$b['uid'], $b['agent_id'] ?? null, $v[0], $v[1], $v[2], $v[3], $v[4], $b['score'], $b['triage']]);
+        out(['ok' => true]);
+
+    case 'sample':                           // { code, uid, side, date, values: [5 mesures], score, triage }
+        need($b, ['code', 'uid', 'side', 'date', 'values', 'score', 'triage']);
+        $v = $b['values'];
+        $st = $db->prepare('INSERT INTO prelevements (code, uid, side, date_label, worst_perimeter, worst_smoothness, worst_texture, radius_error, worst_concavity, score, triage)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            ON DUPLICATE KEY UPDATE score = VALUES(score), triage = VALUES(triage)');
+        $st->execute([$b['code'], $b['uid'], $b['side'], $b['date'], $v[0], $v[1], $v[2], $v[3], $v[4], $b['score'], $b['triage']]);
+        out(['ok' => true]);
+
+    case 'sample_bin':                       // { code, bin: evitee | discuter | necessaire | null }
+        need($b, ['code']);
+        $st = $db->prepare('UPDATE prelevements SET doctor_bin = ? WHERE code = ?');
+        $st->execute([$b['bin'] ?? null, $b['code']]);
+        out(['ok' => true]);
+
+    case 'message':                          // { uid, text } — message du médecin à la patiente
+        need($b, ['uid', 'text']);
+        $db->prepare('INSERT INTO messages (uid, text) VALUES (?, ?)')->execute([$b['uid'], $b['text']]);
+        out(['ok' => true]);
+
+    case 'messages_seen':                    // { uid }
+        need($b, ['uid']);
+        $db->prepare('UPDATE messages SET seen = 1 WHERE uid = ?')->execute([$b['uid']]);
+        out(['ok' => true]);
+
+    case 'appointment':                      // { uid, date, hour, transport }
+        need($b, ['uid', 'date', 'hour', 'transport']);
+        $db->prepare('INSERT INTO appointments (uid, date_label, hour, transport) VALUES (?, ?, ?, ?)')
+           ->execute([$b['uid'], $b['date'], $b['hour'], $b['transport']]);
+        out(['ok' => true]);
+
+    // ------------------------------------------------------------ PARTIE FATMA
+    case 'care_plan':                        // { uid, steps: [...], risk, threshold }
+        need($b, ['uid', 'steps', 'risk', 'threshold']);
+        $db->prepare('INSERT INTO care_plans (uid, steps, risk, threshold) VALUES (?, ?, ?, ?)')
+           ->execute([$b['uid'], json_encode($b['steps'], JSON_UNESCAPED_UNICODE), $b['risk'], $b['threshold']]);
+        out(['ok' => true]);
+
+    case 'care_plan_seen':                   // { uid }
+        need($b, ['uid']);
+        $db->prepare('UPDATE care_plans SET seen_by_patient = 1 WHERE uid = ?')->execute([$b['uid']]);
+        out(['ok' => true]);
+
+    case 'question':                         // { uid, text }
+        need($b, ['uid', 'text']);
+        $db->prepare('INSERT INTO patient_questions (uid, text) VALUES (?, ?)')->execute([$b['uid'], $b['text']]);
+        out(['ok' => true]);
+
+    // ------------------------------------------------------------ PARTIE FAYÇAL
+    case 'biopsy_review':                    // { case_code, doctor_opinion, ai_opinion, ai_score }
+        need($b, ['case_code', 'doctor_opinion', 'ai_opinion', 'ai_score']);
+        $agree = $b['doctor_opinion'] === $b['ai_opinion'] ? 1 : 0;
+        $avoided = ($agree && $b['ai_opinion'] === 'benin') ? 1 : 0;
+        $db->prepare('INSERT INTO biopsy_reviews (case_code, doctor_opinion, ai_opinion, ai_score, agreement, biopsy_avoided) VALUES (?, ?, ?, ?, ?, ?)')
+           ->execute([$b['case_code'], $b['doctor_opinion'], $b['ai_opinion'], $b['ai_score'], $agree, $avoided]);
+        out(['ok' => true, 'agreement' => (bool)$agree, 'biopsy_avoided' => (bool)$avoided]);
+
+    case 'biopsy_stats':
+        $r = $db->query('SELECT COUNT(*) AS reviews, COALESCE(SUM(agreement),0) AS agreements, COALESCE(SUM(biopsy_avoided),0) AS avoided FROM biopsy_reviews')->fetch();
+        out(['ok' => true, 'stats' => array_map('intval', $r)]);
+
+    default:
+        out(['ok' => false, 'error' => "action inconnue : $action"], 404);
+}
