@@ -86,7 +86,10 @@ class _SoinScreenState extends State<SoinScreen> {
                                   key: const ValueKey(1),
                                   padding: const EdgeInsets.all(20),
                                   child: Center(
-                                    child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 980), child: CarePlanView(patient: p)),
+                                    child: ConstrainedBox(
+                                      constraints: const BoxConstraints(maxWidth: 1060),
+                                      child: CarePlanView(patient: p, onAskFatma: () => setState(() => _tab = 0)),
+                                    ),
                                   ),
                                 ),
                         ),

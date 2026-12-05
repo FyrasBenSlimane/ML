@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 
+import 'package:neuroscan/parts/fatma/soin_explorer.dart';
 import 'package:neuroscan/store.dart';
 import 'package:neuroscan/theme.dart';
 import 'package:neuroscan/widgets/fx3d.dart';
 
 /// PARTIE FATMA — côté patiente : « Mon plan de soin » (dans la Planète Soin).
-/// Message doux, frise en cœurs, bouton « J'ai une question ». Jamais de score ni de mot « risque ».
+/// Message doux, frise des soins choisis par le médecin + explication poétique animée, bouton « J'ai une question ».
+/// Jamais de score ni de mot « risque ».
 class CarePlanView extends StatefulWidget {
-  const CarePlanView({super.key, required this.patient});
+  const CarePlanView({super.key, required this.patient, this.onAskFatma});
   final PatientRecord patient;
+  final VoidCallback? onAskFatma;
 
   @override
   State<CarePlanView> createState() => _CarePlanViewState();
@@ -18,6 +21,7 @@ class _CarePlanViewState extends State<CarePlanView> {
   final _store = FullaStore.instance;
   final _q = TextEditingController();
   bool _asking = false;
+  int _selected = 0;
 
   @override
   void dispose() {
@@ -57,74 +61,116 @@ class _CarePlanViewState extends State<CarePlanView> {
       );
     }
     final rdv = p.appointment;
-    final steps = [
-      ('Rendez-vous avec ton médecin', rdv == null ? 'la date arrive bientôt' : '${rdv.date} · ${rdv.hour} · ${rdv.transport}', true),
-      ('Ton parcours expliqué ensemble', 'le médecin répond à toutes tes questions', true),
-      ('Les étapes suivantes', 's’afficheront ici, une à une', false),
-    ];
+    final chosen = plan.steps;
+    final safeIdx = chosen.isEmpty ? 0 : _selected.clamp(0, chosen.length - 1);
+    final activeStep = chosen.isEmpty ? 'Ton parcours' : chosen[safeIdx];
+
     return Column(children: [
       TweenAnimationBuilder<double>(
         tween: Tween(begin: 0, end: 1),
         duration: const Duration(milliseconds: 700),
         curve: Curves.easeOutBack,
         builder: (_, v, child) => Transform.translate(offset: Offset(0, 40 * (1 - v)), child: Opacity(opacity: v.clamp(0.0, 1.0), child: child)),
-        child: const ClayCard(
+        child: ClayCard(
           radius: 34,
           shadow: NsColors.pink,
-          bottom: Color(0xFFFFEEF6),
-          padding: EdgeInsets.all(24),
+          bottom: const Color(0xFFFFEEF6),
+          padding: const EdgeInsets.all(24),
           child: Row(children: [
-            Flower3D(size: 80),
-            SizedBox(width: 20),
+            const Flower3D(size: 80),
+            const SizedBox(width: 20),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Ton médecin a préparé ton plan de soin', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: NsColors.ink)),
-                SizedBox(height: 6),
-                Text('Il t’attend pour en parler ensemble, avec douceur.', style: TextStyle(fontSize: 16, color: NsColors.sub)),
+                const Text('Ton médecin a préparé ton plan de soin', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: NsColors.ink)),
+                const SizedBox(height: 6),
+                Text(
+                  rdv == null
+                      ? 'Il t’attend pour en parler ensemble, avec douceur.'
+                      : 'Rendez-vous : ${rdv.date} · ${rdv.hour} · ${rdv.transport}',
+                  style: const TextStyle(fontSize: 16, color: NsColors.sub),
+                ),
               ]),
             ),
           ]),
         ),
       ),
-      const SizedBox(height: 30),
-      LayoutBuilder(builder: (context, box) {
-        final wide = box.maxWidth > 700;
-        final items = [
-          for (var i = 0; i < steps.length; i++)
-            TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: 1),
-              duration: Duration(milliseconds: 700 + 250 * i),
-              curve: Curves.elasticOut,
-              builder: (_, v, child) => Transform.scale(scale: 0.4 + 0.6 * v, child: child),
-              child: SizedBox(
-                width: 260,
-                child: Column(children: [
-                  Heart3D(
-                    size: 110,
-                    color: steps[i].$3 ? NsColors.pink : const Color(0xFFECC4DC),
-                    child: Text('${i + 1}', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: Colors.white,
-                        shadows: [Shadow(color: steps[i].$3 ? const Color(0xFF8A1E4E) : const Color(0xFFB98AA6), offset: const Offset(0, 2))])),
+      if (chosen.isNotEmpty) ...[
+        const SizedBox(height: 26),
+        if (chosen.length > 1)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 14),
+            child: Text('Touche une étape de ton parcours pour voir son explication en douceur :',
+                textAlign: TextAlign.center, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: NsColors.sub)),
+          ),
+        LayoutBuilder(builder: (context, box) {
+          final wide = box.maxWidth > 700;
+          final items = [
+            for (var i = 0; i < chosen.length; i++)
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: 1),
+                duration: Duration(milliseconds: 650 + 180 * i),
+                curve: Curves.elasticOut,
+                builder: (_, v, child) => Transform.scale(scale: 0.4 + 0.6 * v, child: child),
+                child: GestureDetector(
+                  onTap: () => setState(() => _selected = i),
+                  child: MouseRegion(
+                    cursor: SystemMouseCursors.click,
+                    child: AnimatedScale(
+                      duration: const Duration(milliseconds: 220),
+                      scale: i == safeIdx ? 1.07 : 0.96,
+                      child: SizedBox(
+                        width: 190,
+                        child: Column(children: [
+                          Heart3D(
+                            size: 102,
+                            color: i == safeIdx ? careInfoForStep(chosen[i]).color : const Color(0xFFE9B9D4),
+                            child: Text('${i + 1}',
+                                style: TextStyle(
+                                  fontSize: 32,
+                                  fontWeight: FontWeight.w900,
+                                  color: Colors.white,
+                                  shadows: [Shadow(color: darken(i == safeIdx ? careInfoForStep(chosen[i]).color : NsColors.pink, 0.4), offset: const Offset(0, 2))],
+                                )),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(chosen[i],
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: i == safeIdx ? NsColors.ink : NsColors.sub)),
+                          const SizedBox(height: 3),
+                          Text(careInfoForStep(chosen[i]).subtitle,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: i == safeIdx ? careInfoForStep(chosen[i]).color : NsColors.sub)),
+                        ]),
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: 8),
-                  Text(steps[i].$1, textAlign: TextAlign.center, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: steps[i].$3 ? NsColors.ink : NsColors.sub)),
-                  const SizedBox(height: 4),
-                  Text(steps[i].$2, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: NsColors.sub)),
-                ]),
+                ),
               ),
-            ),
-        ];
-        if (!wide || items.length < 3) return Column(children: [for (final w in items) Padding(padding: const EdgeInsets.only(bottom: 18), child: w)]);
-        return Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          items[0],
-          Padding(padding: const EdgeInsets.only(top: 48), child: SizedBox(width: 60, child: GlossBar(value: 1, height: 12))),
-          items[1],
-          Padding(padding: const EdgeInsets.only(top: 48), child: SizedBox(width: 60, child: GlossBar(value: 0, height: 12, color: const Color(0xFFECC4DC)))),
-          items[2],
-        ]);
-      }),
-      const SizedBox(height: 10),
-      const Text('Aucun score, aucun résultat ici : tout est expliqué de vive voix', style: TextStyle(color: NsColors.sub)),
+          ];
+          if (!wide) {
+            return Wrap(spacing: 12, runSpacing: 16, alignment: WrapAlignment.center, children: items);
+          }
+          return Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (var i = 0; i < items.length; i++) ...[
+              if (i > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 46),
+                  child: SizedBox(width: chosen.length > 3 ? 34 : 52, child: GlossBar(value: i <= safeIdx ? 1 : 0, height: 11)),
+                ),
+              Flexible(child: items[i]),
+            ],
+          ]);
+        }),
+      ],
       const SizedBox(height: 22),
+      SoinExplorer(
+        selectedStep: activeStep,
+        stepIndex: chosen.isEmpty ? null : safeIdx,
+        onAskFatma: widget.onAskFatma,
+      ),
+      const SizedBox(height: 16),
+      const Text('Aucun score, aucun résultat chiffré ici : tout est expliqué de vive voix', style: TextStyle(color: NsColors.sub)),
+      const SizedBox(height: 20),
       if (!_asking)
         Pill3D(
           width: 360,
