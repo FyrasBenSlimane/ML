@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 
-import 'screens/welcome_screen.dart';
+import 'screens/login_screen.dart';
 import 'store.dart';
 import 'theme.dart';
 
@@ -24,8 +25,12 @@ class FullaApp extends StatelessWidget {
     return MaterialApp(
       title: 'Fulla',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(useMaterial3: true, colorSchemeSeed: NsColors.pink),
-      home: kMapboxToken.isEmpty ? const _MissingToken() : const WelcomeScreen(),
+      theme: ThemeData(
+        useMaterial3: true,
+        colorSchemeSeed: NsColors.pink,
+        fontFamily: GoogleFonts.nunito().fontFamily,
+      ),
+      home: kMapboxToken.isEmpty ? const _MissingToken() : const LoginScreen(),
     );
   }
 }

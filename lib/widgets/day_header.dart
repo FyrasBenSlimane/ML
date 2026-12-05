@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:neuroscan/theme.dart';
 
 /// En-tête paysage animé, synchronisé avec l'heure réelle du téléphone (style 2D).
 /// Ciel qui change, soleil qui se lève et se couche, lune et étoiles la nuit,
@@ -337,7 +338,7 @@ class _LandscapePainter extends CustomPainter {
     canvas.drawRRect(RRect.fromLTRBR(bx + bw * 0.32, by - bh - 22 * r, bx + bw * 0.68, by - bh + 4 * r, Radius.circular(5 * r)), Paint()..color = wall);
     // enseigne « H »
     final sx = bx + bw * 0.5, sy = by - bh - 9 * r;
-    canvas.drawCircle(Offset(sx, sy), 9 * r, Paint()..color = const Color(0xFFE2457F));
+    canvas.drawCircle(Offset(sx, sy), 9 * r, Paint()..color = NsColors.pink);
     final hp = Paint()..color = Colors.white;
     canvas.drawRect(Rect.fromLTRB(sx - 4.5 * r, sy - 5 * r, sx - 2.5 * r, sy + 5 * r), hp);
     canvas.drawRect(Rect.fromLTRB(sx + 2.5 * r, sy - 5 * r, sx + 4.5 * r, sy + 5 * r), hp);

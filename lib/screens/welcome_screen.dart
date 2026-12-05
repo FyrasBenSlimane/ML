@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../widgets/effects.dart';
 import '../widgets/space.dart';
 import 'login_screen.dart';
+import 'package:neuroscan/theme.dart';
 
 /// Première page : « Welcome to Fulla ».
 class WelcomeScreen extends StatefulWidget {
@@ -123,7 +124,7 @@ class _PinkButton extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 18),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(40),
-            gradient: const LinearGradient(colors: [Color(0xFFFF6FA8), Color(0xFFE2457F), Color(0xFFB85BE0)]),
+            gradient: const LinearGradient(colors: [Color(0xFFFF6FA8), NsColors.pink, Color(0xFFB85BE0)]),
             border: Border.all(color: Colors.white.withOpacity(0.55), width: 2),
             boxShadow: const [
               BoxShadow(color: Color(0x88FF6FA8), blurRadius: 30, spreadRadius: 2, offset: Offset(0, 10)),

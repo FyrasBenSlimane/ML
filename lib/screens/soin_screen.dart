@@ -109,7 +109,7 @@ class _SoinScreenState extends State<SoinScreen> {
           Image.asset('assets/images/planet_lilas.png', width: 64),
           const SizedBox(width: 10),
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Planète Soin', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: NsColors.ink, shadows: [Shadow(color: Colors.white, offset: Offset(0, 2))])),
+            Text('Planète Soin', style: brandTitle(size: 28, shadows: const [Shadow(color: Colors.white, offset: Offset(0, 2))])),
             Row(children: [
               const Orb(color: Color(0xFFA06EF0), size: 14),
               const SizedBox(width: 6),

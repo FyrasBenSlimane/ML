@@ -57,7 +57,7 @@ class AppointmentScreen extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFA0CC), Color(0xFFE2457F), Color(0xFF9C5BE0)]),
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFA0CC), NsColors.pink, Color(0xFF9C5BE0)]),
           borderRadius: BorderRadius.circular(30),
           border: Border.all(color: Colors.white.withOpacity(0.6), width: 2),
           boxShadow: const [BoxShadow(color: Color(0x88FF5FA2), blurRadius: 34, offset: Offset(0, 16)), BoxShadow(color: Color(0xFF8A2F6A), offset: Offset(0, 6))],

@@ -14,9 +14,9 @@ import 'package:neuroscan/widgets/flat.dart';
 ///  2) Négatoscope : les mammographies du jour sont rangées (lecture simple / double lecture).
 ///  5) Pourquoi ? : SHAP exact de chaque conseil.
 const _blue = Color(0xFF3C82D2);
-const _pink = Color(0xFFE2457F);
-const _green = Color(0xFF2F966E);
-const _orange = Color(0xFFDE8028);
+const _pink = NsColors.pink;
+const _green = NsColors.ok;
+const _orange = NsColors.doubt;
 
 class DoubleLecturePanel extends StatefulWidget {
   const DoubleLecturePanel({super.key, required this.wide});
@@ -36,9 +36,9 @@ class _DoubleLecturePanelState extends State<DoubleLecturePanel> {
       padding: EdgeInsets.all(pad),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Wrap(spacing: 10, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(right: 12),
-            child: Text('Double lecture ciblée', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: NsColors.ink)),
+            child: Text('Double lecture ciblée', style: brandTitle(size: 26)),
           ),
           Chip2D(label: 'Arbre familial', selected: _tab == 0, color: _blue, onTap: () => setState(() => _tab = 0)),
           Chip2D(label: 'Négatoscope du jour', selected: _tab == 1, color: _blue, onTap: () => setState(() => _tab = 1)),
@@ -137,7 +137,7 @@ class _FamilyTabState extends State<_FamilyTab> with SingleTickerProviderStateMi
 
   Widget _node(Offset c, String label, bool sick, VoidCallback? onTap, {bool big = false}) {
     final r = big ? 46.0 : 36.0;
-    final ring = big ? const Color(0xFF8A5BC9) : (sick ? _pink : kLine);
+    final ring = big ? NsColors.violet : (sick ? _pink : kLine);
     return Positioned(
       left: c.dx - 70,
       top: c.dy - r,
@@ -156,7 +156,7 @@ class _FamilyTabState extends State<_FamilyTab> with SingleTickerProviderStateMi
                 color: big ? const Color(0xFFEFE6FA) : (sick ? const Color(0xFFFFD3E4) : Colors.white),
                 border: Border.all(color: ring, width: sick || big ? 4 : 2),
               ),
-              child: Icon(Icons.person_rounded, size: r * 1.2, color: big ? const Color(0xFF8A5BC9) : (sick ? _pink : const Color(0xFFC9B6D6))),
+              child: Icon(Icons.person_rounded, size: r * 1.2, color: big ? NsColors.violet : (sick ? _pink : const Color(0xFFC9B6D6))),
             ),
             const SizedBox(height: 4),
             Text(label, style: const TextStyle(fontWeight: FontWeight.w800, color: NsColors.ink)),
@@ -387,12 +387,12 @@ class _LightboxTabState extends State<_LightboxTab> with SingleTickerProviderSta
             child: Text(_sorted ? 'Remettre sur le négatoscope' : 'Trier avec l’IA', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
           ),
           Button2D(
-            color: const Color(0xFF8A5BC9),
+            color: NsColors.violet,
             outlined: !_reveal,
             height: 42,
             onTap: () => setState(() => _reveal = !_reveal),
             child: Text(_reveal ? 'Cacher les vrais résultats' : 'Révéler le résultat à 1 an',
-                style: TextStyle(color: _reveal ? Colors.white : const Color(0xFF8A5BC9), fontWeight: FontWeight.w700)),
+                style: TextStyle(color: _reveal ? Colors.white : NsColors.violet, fontWeight: FontWeight.w700)),
           ),
           Text('${_day.length} mammographies · double lecture : $nDbl', style: const TextStyle(fontWeight: FontWeight.w700, color: NsColors.ink)),
           if (_reveal) Text(' · cancers à 1 an captés en double lecture : $caught / $cancers', style: const TextStyle(fontWeight: FontWeight.w700, color: _pink)),

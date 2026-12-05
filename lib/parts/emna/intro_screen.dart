@@ -273,10 +273,10 @@ class _IntroScreenState extends State<IntroScreen> with TickerProviderStateMixin
               ),
             )),
           if (_phase == _Phase.planet)
-            const Positioned(
+            Positioned(
               top: 70, left: 0, right: 0,
               child: Column(children: [
-                Text('Fulla', style: TextStyle(fontSize: 40, fontWeight: FontWeight.w800, color: Color(0xFFFF78B4), fontFamily: 'monospace')),
+                Text('Fulla', style: brandTitle(size: 42, color: const Color(0xFFFF78B4))),
                 SizedBox(height: 6),
                 Text('ta mission commence là où tu es', style: TextStyle(fontSize: 16, color: Color(0xFFFFDCEB))),
               ]),
@@ -289,7 +289,7 @@ class _IntroScreenState extends State<IntroScreen> with TickerProviderStateMixin
               bottom: 24,
               child: Pill3D(
                 height: 46,
-                color: const Color(0xFF8A5BC9),
+                color: NsColors.violet,
                 onTap: _skip,
                 child: const Row(mainAxisSize: MainAxisSize.min, children: [
                   Text('Passer', style: TextStyle(fontSize: 15)),
@@ -401,7 +401,7 @@ class _IntroScreenState extends State<IntroScreen> with TickerProviderStateMixin
           border: Border.all(color: NsColors.pink, width: 2),
         ),
         child: Row(children: [
-          const Text('Fulla', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: NsColors.pink, fontFamily: 'monospace')),
+          Text('Fulla', style: brandTitle(size: 24)),
           const Spacer(),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Text(_phase == _Phase.bus ? 'Direction : zones rurales' : coord,
@@ -462,7 +462,7 @@ class _IntroScreenState extends State<IntroScreen> with TickerProviderStateMixin
           ),
           const SizedBox(height: 18),
           Pill3D(
-            color: const Color(0xFF8A5BC9),
+            color: NsColors.violet,
             onTap: () => Navigator.of(context).pop(),
             child: const Text('Retour aux planètes', style: TextStyle(fontSize: 16)),
           ),

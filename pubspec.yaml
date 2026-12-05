@@ -37,6 +37,7 @@ dependencies:
   mapbox_maps_flutter: ^3.36.0
   geolocator: ^14.1.2
   http: ^1.2.2
+  google_fonts: any
 
 dev_dependencies:
   flutter_test:

@@ -2,6 +2,7 @@ import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:neuroscan/theme.dart';
 
 /// Effets 3D « argile / brillant » de Fulla (mêmes couleurs, juste du relief).
 
@@ -101,7 +102,7 @@ class Pill3D extends StatefulWidget {
     super.key,
     required this.child,
     required this.onTap,
-    this.color = const Color(0xFFE2457F),
+    this.color = NsColors.pink,
     this.height = 56,
     this.width,
     this.radius,
@@ -290,7 +291,7 @@ BoxDecoration insetDecoration({Color color = const Color(0xFFF6DEEC), double rad
 
 /// Barre brillante (tube) avec rainure de fond.
 class GlossBar extends StatelessWidget {
-  const GlossBar({super.key, required this.value, this.color = const Color(0xFFE2457F), this.height = 16});
+  const GlossBar({super.key, required this.value, this.color = NsColors.pink, this.height = 16});
   final double value;
   final Color color;
   final double height;
@@ -411,7 +412,7 @@ Path heartPath(Size s) {
 
 /// Cœur 3D brillant ; [fill] < 1 = jauge qui se remplit depuis le bas.
 class Heart3D extends StatelessWidget {
-  const Heart3D({super.key, this.size = 60, this.color = const Color(0xFFE2457F), this.fill = 1, this.empty = const Color(0xFFF4D4E4), this.child});
+  const Heart3D({super.key, this.size = 60, this.color = NsColors.pink, this.fill = 1, this.empty = const Color(0xFFF4D4E4), this.child});
   final double size, fill;
   final Color color, empty;
   final Widget? child;
@@ -493,7 +494,7 @@ class _FlowerPainter extends CustomPainter {
 
 /// Puce de choix 3D (sélectionnée = bouton bombé, sinon argile blanche).
 class Chip3D extends StatelessWidget {
-  const Chip3D({super.key, required this.label, required this.selected, required this.onTap, this.color = const Color(0xFFE2457F), this.height = 44});
+  const Chip3D({super.key, required this.label, required this.selected, required this.onTap, this.color = NsColors.pink, this.height = 44});
   final String label;
   final bool selected;
   final VoidCallback onTap;
@@ -519,7 +520,7 @@ class Chip3D extends StatelessWidget {
             border: Border.all(color: Colors.white, width: 1.5),
             boxShadow: [BoxShadow(color: const Color(0xFF78285F).withOpacity(0.14), blurRadius: 10, offset: const Offset(0, 5))],
           ),
-          child: Center(widthFactor: 1, child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF34203F)))),
+          child: Center(widthFactor: 1, child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700, color: NsColors.ink))),
         ),
       ),
     );
@@ -597,7 +598,7 @@ class _AuroraPainter extends CustomPainter {
       final op = (k < 0.1 ? k / 0.1 : (k > 0.85 ? (1 - k) / 0.15 : 1.0)) * 0.35;
       canvas.save();
       canvas.translate(x - sz, y - sz);
-      canvas.drawPath(heartPath(Size(sz * 2, sz * 2)), Paint()..color = const Color(0xFFE2457F).withOpacity(op));
+      canvas.drawPath(heartPath(Size(sz * 2, sz * 2)), Paint()..color = NsColors.pink.withOpacity(op));
       canvas.restore();
     }
   }
@@ -702,7 +703,7 @@ class _BurstPainter extends CustomPainter {
   _BurstPainter(this.t, this.p);
   final double t;
   final List<List<double>> p;
-  static const _cols = [Color(0xFFE2457F), Color(0xFFFF8CC0), Color(0xFFB07CFF), Color(0xFFFFB46E)];
+  static const _cols = [NsColors.pink, Color(0xFFFF8CC0), Color(0xFFB07CFF), Color(0xFFFFB46E)];
 
   @override
   void paint(Canvas canvas, Size s) {

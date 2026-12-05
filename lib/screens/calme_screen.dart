@@ -70,7 +70,7 @@ class _CalmeScreenState extends State<CalmeScreen> with SingleTickerProviderStat
                 IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.arrow_back_rounded, color: NsColors.ink)),
                 Image.asset('assets/images/planet_bleue.png', width: 52),
                 const SizedBox(width: 10),
-                const Text('Planète Calme', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: NsColors.ink)),
+                Text('Planète Calme', style: brandTitle(size: 26)),
               ]),
             ),
             Expanded(

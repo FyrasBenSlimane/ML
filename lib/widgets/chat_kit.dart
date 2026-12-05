@@ -10,7 +10,7 @@ import 'package:neuroscan/widgets/speech.dart';
 /// Kit commun des chatbots à avatar (Emna : formulaire, Fatma : soin).
 
 class ChatPersona {
-  const ChatPersona({required this.name, required this.role, required this.asset, required this.color, this.pitch = 1.1, this.bg = const [Color(0xFFFFE3EF), Color(0xFFFFC4DC)]});
+  const ChatPersona({required this.name, required this.role, required this.asset, required this.color, this.pitch = 1.1, this.bg = const [Color(0xFFFFE3EF), NsColors.pinkSoft]});
   final String name, role, asset;
   final Color color;
   final double pitch;

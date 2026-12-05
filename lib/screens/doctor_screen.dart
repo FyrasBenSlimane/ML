@@ -47,9 +47,9 @@ _Case _fromRecord(PatientRecord p) {
 }
 
 const _levels = [
-  ('Suivi normal', Color(0xFF2F8F6B), Color(0xFFE2F4EC)),
+  ('Suivi normal', NsColors.ok, Color(0xFFE2F4EC)),
   ('À revoir', Color(0xFFB8620E), Color(0xFFFDEFD9)),
-  ('Priorité haute', Color(0xFFD9407A), Color(0xFFFFE4EF)),
+  ('Priorité haute', NsColors.alert, Color(0xFFFFE4EF)),
 ];
 
 
@@ -135,7 +135,7 @@ class _DoctorScreenState extends State<DoctorScreen> {
     (Icons.light_mode_rounded, 'Table lumineuse'),
     (Icons.local_shipping_rounded, 'Caravane'),
   ];
-  static const _menuColors = [Color(0xFF9678DC), Color(0xFFF096BE), Color(0xFF6EC8AA), Color(0xFFE2457F), Color(0xFF3C82D2), Color(0xFFFFC94D), Color(0xFFFFB46E)];
+  static const _menuColors = [Color(0xFF9678DC), Color(0xFFF096BE), Color(0xFF6EC8AA), NsColors.pink, Color(0xFF3C82D2), Color(0xFFFFC94D), Color(0xFFFFB46E)];
 
   /// Contenu selon l'onglet : chaque partie a son propre module.
   Widget _page(bool wide) => switch (_menu) {
@@ -189,7 +189,7 @@ class _DoctorScreenState extends State<DoctorScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(10),
-                          color: const Color(0xFFE2457F),
+                          color: NsColors.pink,
                         ),
                         child: const Text('NEW', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.white)),
                       ),
@@ -280,9 +280,9 @@ class _DoctorScreenState extends State<DoctorScreen> {
         padding: EdgeInsets.all(wide ? 32 : 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Expanded(
+            Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Bonjour Docteur', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: NsColors.ink)),
+                Text('Bonjour Docteur', style: brandTitle(size: 28)),
                 Text('Voici les cas envoyés par la caravane.', style: TextStyle(fontSize: 14, color: NsColors.sub)),
               ]),
             ),
@@ -293,18 +293,18 @@ class _DoctorScreenState extends State<DoctorScreen> {
                 color: const Color(0xFFDEF4EA),
               ),
               child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                Dot2D(color: Color(0xFF2F966E), size: 18),
+                Dot2D(color: NsColors.ok, size: 18),
                 SizedBox(width: 6),
-                Text('Synchronisé', style: TextStyle(color: Color(0xFF2F8F6B), fontWeight: FontWeight.w700)),
+                Text('Synchronisé', style: TextStyle(color: NsColors.ok, fontWeight: FontWeight.w700)),
               ]),
             ),
           ]),
           const SizedBox(height: 20),
           Wrap(spacing: 14, runSpacing: 14, children: [
             Reveal(delay: 60, child: _counter('Cas reçus', '${_cases.length}', Icons.inbox_rounded, NsColors.pink)),
-            Reveal(delay: 130, child: _counter('Priorité haute', '$high', Icons.priority_high_rounded, const Color(0xFFD9407A))),
-            Reveal(delay: 200, child: _counter('Rendez-vous fixés', '${_cases.where(_isDone).length}', Icons.event_available_rounded, const Color(0xFF2F8F6B))),
-            Reveal(delay: 270, child: _counter('Villages', '${_cases.map((c) => c.village).toSet().length}', Icons.location_on_rounded, const Color(0xFF8A5BC9))),
+            Reveal(delay: 130, child: _counter('Priorité haute', '$high', Icons.priority_high_rounded, NsColors.alert)),
+            Reveal(delay: 200, child: _counter('Rendez-vous fixés', '${_cases.where(_isDone).length}', Icons.event_available_rounded, NsColors.ok)),
+            Reveal(delay: 270, child: _counter('Villages', '${_cases.map((c) => c.village).toSet().length}', Icons.location_on_rounded, NsColors.violet)),
           ]),
           const SizedBox(height: 22),
           if (wide)
@@ -329,7 +329,7 @@ class _DoctorScreenState extends State<DoctorScreen> {
         right: 0,
         child: Center(
           child: Button2D(
-            color: const Color(0xFF2F966E),
+            color: NsColors.ok,
             onTap: () {},
             child: Text(_cases.isEmpty ? 'Rendez-vous envoyé' : 'Rendez-vous envoyé à ${_cases[_picked.clamp(0, _cases.length - 1)].id} · SMS sans résultat médical'),
           ),
@@ -388,7 +388,7 @@ class _DoctorScreenState extends State<DoctorScreen> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
             color: on ? const Color(0xFFFFF0F6) : Colors.white,
-            border: Border.all(color: on ? const Color(0xFFD9407A) : kLine, width: on ? 1.5 : 1),
+            border: Border.all(color: on ? NsColors.alert : kLine, width: on ? 1.5 : 1),
           ),
           child: Row(children: [
             Dot2D(color: col, size: 40, child: c.real ? const Icon(Icons.qr_code_2_rounded) : Text(c.id.substring(2))),
@@ -400,7 +400,7 @@ class _DoctorScreenState extends State<DoctorScreen> {
               ]),
             ),
             if (_isDone(c))
-              const Icon(Icons.check_circle_rounded, color: Color(0xFF2F8F6B))
+              const Icon(Icons.check_circle_rounded, color: NsColors.ok)
             else
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -455,7 +455,7 @@ class _DoctorScreenState extends State<DoctorScreen> {
                           bottom: 1,
                           child: Container(
                             width: len,
-                            decoration: BoxDecoration(color: sh.phi[j] >= 0 ? const Color(0xFFE2457F) : const Color(0xFF2F966E), borderRadius: BorderRadius.circular(4)),
+                            decoration: BoxDecoration(color: sh.phi[j] >= 0 ? NsColors.pink : NsColors.ok, borderRadius: BorderRadius.circular(4)),
                           ),
                         ),
                       ]),
@@ -491,7 +491,7 @@ class _DoctorScreenState extends State<DoctorScreen> {
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text('${pr.malignant ? 'maligne' : 'bénigne'} · distance ${pr.distance.toStringAsFixed(2)}',
-                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: pr.malignant ? const Color(0xFFB0175A) : const Color(0xFF2F8F6B))),
+                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: pr.malignant ? const Color(0xFFB0175A) : NsColors.ok)),
               ),
           ]),
           const SizedBox(height: 8),
@@ -508,9 +508,9 @@ class _DoctorScreenState extends State<DoctorScreen> {
     final p = FullaRiskModel.predict(codes);
     final t = FullaRiskModel.tier(p);
     final col = switch (t) {
-      RiskTier.habituel => const Color(0xFF2F966E),
-      RiskTier.augmente => const Color(0xFFDE8028),
-      RiskTier.eleve => const Color(0xFFD9407A),
+      RiskTier.habituel => NsColors.ok,
+      RiskTier.augmente => NsColors.doubt,
+      RiskTier.eleve => NsColors.alert,
     };
     final contrib = FullaXai.shapM2(codes).entries.toList()..sort((a, b) => b.value.abs().compareTo(a.value.abs()));
     final young = (codes['age_group_5_years'] ?? 99) <= 5; // < 50 ans : modèle moins fiable (AUC ≈ 0,60)
@@ -561,7 +561,7 @@ class _DoctorScreenState extends State<DoctorScreen> {
                           child: Container(
                             width: len,
                             decoration: BoxDecoration(
-                              color: e.value >= 0 ? const Color(0xFFE2457F) : const Color(0xFF2F966E),
+                              color: e.value >= 0 ? NsColors.pink : NsColors.ok,
                               borderRadius: BorderRadius.circular(4),
                             ),
                           ),
@@ -634,7 +634,7 @@ class _DoctorScreenState extends State<DoctorScreen> {
                             style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
-                                color: q.startsWith('Score d’Eisinger') && !a.startsWith('0') && !a.startsWith('1 ') && !a.startsWith('2 ') ? const Color(0xFFD9407A) : NsColors.ink)),
+                                color: q.startsWith('Score d’Eisinger') && !a.startsWith('0') && !a.startsWith('1 ') && !a.startsWith('2 ') ? NsColors.alert : NsColors.ink)),
                       ),
                     ]),
                   ),
@@ -700,7 +700,7 @@ class _DoctorScreenState extends State<DoctorScreen> {
         const SizedBox(height: 14),
         Button2D(
           width: double.infinity,
-          color: done ? const Color(0xFF2F966E) : NsColors.pink,
+          color: done ? NsColors.ok : NsColors.pink,
           onTap: done ? null : _confirm,
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             Icon(done ? Icons.check_rounded : Icons.send_rounded),

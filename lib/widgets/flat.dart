@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:neuroscan/theme.dart';
 
 /// Kit 2D de l'espace médecin : plat, net, sans relief ni ombre.
 /// Mêmes couleurs que la charte Fulla (prune + rose), mais style « outil pro ».
@@ -30,7 +31,7 @@ class Card2D extends StatelessWidget {
 
 /// Bouton plat (couleur pleine, aucune ombre).
 class Button2D extends StatelessWidget {
-  const Button2D({super.key, required this.child, required this.onTap, this.color = const Color(0xFFE2457F), this.height = 48, this.width, this.outlined = false});
+  const Button2D({super.key, required this.child, required this.onTap, this.color = NsColors.pink, this.height = 48, this.width, this.outlined = false});
   final Widget child;
   final VoidCallback? onTap;
   final Color color;
@@ -68,7 +69,7 @@ class Button2D extends StatelessWidget {
 
 /// Puce de choix plate.
 class Chip2D extends StatelessWidget {
-  const Chip2D({super.key, required this.label, required this.selected, required this.onTap, this.color = const Color(0xFFE2457F), this.height = 38});
+  const Chip2D({super.key, required this.label, required this.selected, required this.onTap, this.color = NsColors.pink, this.height = 38});
   final String label;
   final bool selected;
   final VoidCallback onTap;
@@ -87,7 +88,7 @@ class Chip2D extends StatelessWidget {
             child: Container(
               height: height,
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Center(widthFactor: 1, child: Text(label, style: TextStyle(fontWeight: FontWeight.w600, color: selected ? Colors.white : const Color(0xFF34203F)))),
+              child: Center(widthFactor: 1, child: Text(label, style: TextStyle(fontWeight: FontWeight.w600, color: selected ? Colors.white : NsColors.ink))),
             ),
           ),
         ),
@@ -118,7 +119,7 @@ class Dot2D extends StatelessWidget {
 
 /// Barre de progression plate.
 class Bar2D extends StatelessWidget {
-  const Bar2D({super.key, required this.value, this.color = const Color(0xFFE2457F), this.height = 10});
+  const Bar2D({super.key, required this.value, this.color = NsColors.pink, this.height = 10});
   final double value;
   final Color color;
   final double height;
@@ -132,7 +133,7 @@ class Bar2D extends StatelessWidget {
 
 /// Jauge cœur plate (remplissage depuis le bas).
 class Heart2D extends StatelessWidget {
-  const Heart2D({super.key, this.size = 120, this.fill = 1, this.color = const Color(0xFFE2457F), this.child});
+  const Heart2D({super.key, this.size = 120, this.fill = 1, this.color = NsColors.pink, this.child});
   final double size, fill;
   final Color color;
   final Widget? child;
@@ -215,4 +216,59 @@ class _FlatFlower extends CustomPainter {
 
   @override
   bool shouldRepaint(_FlatFlower o) => o.color != color;
+}
+
+/// Puce d'état partagée de l'espace médecin (mêmes couleurs partout).
+class StatusChip extends StatelessWidget {
+  const StatusChip(this.label, {super.key, this.color = NsColors.sub, this.icon});
+  final String label;
+  final Color color;
+  final IconData? icon;
+
+  /// Raccourcis : vert = fait, orange = à lire / doute, rose = prioritaire.
+  const StatusChip.ok(this.label, {super.key, this.icon}) : color = NsColors.ok;
+  const StatusChip.doubt(this.label, {super.key, this.icon}) : color = NsColors.doubt;
+  const StatusChip.alert(this.label, {super.key, this.icon}) : color = NsColors.alert;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.12),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: color.withOpacity(0.35)),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (icon != null) ...[Icon(icon, size: 13, color: color), const SizedBox(width: 4)],
+          Text(label, style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w800)),
+        ]),
+      );
+}
+
+/// État vide partagé : icône douce + titre + aide.
+class EmptyState extends StatelessWidget {
+  const EmptyState({super.key, required this.icon, required this.title, this.hint});
+  final IconData icon;
+  final String title;
+  final String? hint;
+
+  @override
+  Widget build(BuildContext context) => Card2D(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+        child: Column(children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: const BoxDecoration(color: NsColors.blush, shape: BoxShape.circle),
+            child: Icon(icon, size: 32, color: NsColors.pink),
+          ),
+          const SizedBox(height: 12),
+          Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: NsColors.ink)),
+          if (hint != null) ...[
+            const SizedBox(height: 4),
+            Text(hint!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, color: NsColors.sub)),
+          ],
+        ]),
+      );
 }

@@ -21,9 +21,9 @@ class CarePlanPanel extends StatefulWidget {
 
 const _demoUid = 'FUL-7K3P';
 const _steps = ['Chirurgie', 'Chimiothérapie', 'Radiothérapie', 'Hormonothérapie'];
-const _rose = Color(0xFFD9407A);
-const _green = Color(0xFF2F966E);
-const _orange = Color(0xFFDE8028);
+const _rose = NsColors.alert;
+const _green = NsColors.ok;
+const _orange = NsColors.doubt;
 const _lilac = Color(0xFFA06EF0);
 
 class _CarePlanPanelState extends State<CarePlanPanel> {
@@ -70,7 +70,7 @@ class _CarePlanPanelState extends State<CarePlanPanel> {
         return SingleChildScrollView(
           padding: EdgeInsets.all(widget.wide ? 32 : 16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Plan de soin', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: NsColors.ink)),
+            Text('Plan de soin', style: brandTitle(size: 28)),
             const Text('Aide à la décision · le médecin décide', style: TextStyle(fontSize: 14, color: NsColors.sub)),
             const SizedBox(height: 14),
             Wrap(spacing: 10, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [

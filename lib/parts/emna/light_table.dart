@@ -19,9 +19,9 @@ class LightTable extends StatefulWidget {
 }
 
 const _bins = [
-  ('Bénin · suivi normal', 'l’IA est sûre', Color(0xFF2F966E), Color(0xFFDEF4EA)),
-  ('Doute · avis du médecin', 'l’IA passe la main', Color(0xFFDE8028), Color(0xFFFDECD6)),
-  ('Priorité haute', 'rendez-vous rapide', Color(0xFFD9407A), Color(0xFFFFE2EE)),
+  ('Bénin · suivi normal', 'l’IA est sûre', NsColors.ok, Color(0xFFDEF4EA)),
+  ('Doute · avis du médecin', 'l’IA passe la main', NsColors.doubt, Color(0xFFFDECD6)),
+  ('Priorité haute', 'rendez-vous rapide', NsColors.alert, Color(0xFFFFE2EE)),
 ];
 
 class _LightTableState extends State<LightTable> {
@@ -44,7 +44,7 @@ class _LightTableState extends State<LightTable> {
     HapticFeedback.lightImpact();
     if (bin != ai) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        backgroundColor: const Color(0xFFDE8028),
+        backgroundColor: NsColors.doubt,
         content: Text('Tu as choisi « ${_bins[bin].$1} », l’IA proposait « ${_bins[ai].$1} ». Le médecin verra les deux avis.'),
       ));
     }
@@ -66,8 +66,8 @@ class _LightTableState extends State<LightTable> {
           child: Column(children: [
             // compteurs
             Wrap(spacing: 14, runSpacing: 10, alignment: WrapAlignment.center, children: [
-              _counter('${_placed.isEmpty ? 0 : auto}/${_placed.length}', 'triées seules par l’IA', const Color(0xFF2F966E)),
-              _counter('$missed', 'cancer dans le bac « bénin »', const Color(0xFFD9407A)),
+              _counter('${_placed.isEmpty ? 0 : auto}/${_placed.length}', 'triées seules par l’IA', NsColors.ok),
+              _counter('$missed', 'cancer dans le bac « bénin »', NsColors.alert),
               Pill3D(
                 height: 44,
                 color: const Color(0xFFA06EF0),
@@ -268,7 +268,7 @@ class _LightTableState extends State<LightTable> {
               if (i == 1 && inside.isNotEmpty)
                 const Padding(
                   padding: EdgeInsets.only(top: 8),
-                  child: Text('→ envoyée dans l’espace du médecin', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFDE8028))),
+                  child: Text('→ envoyée dans l’espace du médecin', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: NsColors.doubt)),
                 ),
             ]),
           ),

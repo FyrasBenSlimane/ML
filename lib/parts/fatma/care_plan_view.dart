@@ -33,7 +33,7 @@ class _CarePlanViewState extends State<CarePlanView> {
     setState(() => _asking = false);
     celebrate(context);
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-      backgroundColor: Color(0xFF2F966E),
+      backgroundColor: NsColors.ok,
       content: Text('Envoyée à ton médecin, il te répondra 🌸'),
     ));
   }
@@ -161,7 +161,7 @@ class _CarePlanViewState extends State<CarePlanView> {
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              const Orb(color: Color(0xFF2F966E), size: 22, child: Icon(Icons.check_rounded)),
+              const Orb(color: NsColors.ok, size: 22, child: Icon(Icons.check_rounded)),
               const SizedBox(width: 8),
               Flexible(child: Text('« $qq » · envoyée', style: const TextStyle(color: NsColors.ink, fontStyle: FontStyle.italic))),
             ]),

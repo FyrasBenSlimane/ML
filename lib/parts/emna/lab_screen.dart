@@ -85,9 +85,9 @@ class _LabScreenState extends State<LabScreen> with SingleTickerProviderStateMix
   (double, double, double) _cellOf(List<double> v) => (_n(0, v[0]) * 0.8 + _n(3, v[3]) * 0.2, _n(2, v[2]) * 0.7 + _n(1, v[1]) * 0.3, _n(4, v[4]));
 
   (String, String, Color) _triageText(double p) => switch (FullaModel.triage(p)) {
-        Triage.benin => ('Bénin · suivi normal', 'l’IA est sûre : pas besoin d’attendre le médecin', const Color(0xFF2F966E)),
-        Triage.doute => ('Doute → avis du médecin', 'l’IA passe la main : le médecin regarde ce cas', const Color(0xFFDE8028)),
-        Triage.prioritaire => ('Priorité haute', 'rendez-vous rapide à l’hôpital', const Color(0xFFD9407A)),
+        Triage.benin => ('Bénin · suivi normal', 'l’IA est sûre : pas besoin d’attendre le médecin', NsColors.ok),
+        Triage.doute => ('Doute → avis du médecin', 'l’IA passe la main : le médecin regarde ce cas', NsColors.doubt),
+        Triage.prioritaire => ('Priorité haute', 'rendez-vous rapide à l’hôpital', NsColors.alert),
       };
 
   void _findPatient(String code) {
@@ -319,7 +319,7 @@ class _LabScreenState extends State<LabScreen> with SingleTickerProviderStateMix
           TextSpan(text: '  ·  Laboratoire de la cellule', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: NsColors.ink)),
         ])),
         Row(mainAxisSize: MainAxisSize.min, children: [
-          const Orb(color: Color(0xFF2F966E), size: 10, shadow: false),
+          const Orb(color: NsColors.ok, size: 10, shadow: false),
           const SizedBox(width: 6),
           Text(widget.learnOnly ? 'vrai modèle · espace médecin' : 'hors ligne · outil de formation (agente de santé)', style: TextStyle(fontSize: 12, color: NsColors.sub.withOpacity(0.9))),
         ]),
@@ -429,12 +429,12 @@ class _LabScreenState extends State<LabScreen> with SingleTickerProviderStateMix
         }),
         const SizedBox(height: 2),
         Row(children: [
-          const Text('bénin', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF2F966E))),
+          const Text('bénin', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: NsColors.ok)),
           const Spacer(),
           Text('seuils ${FullaModel.tLow.toStringAsFixed(2).replaceAll('.', ',')} et ${FullaModel.tHigh.toStringAsFixed(2).replaceAll('.', ',')}',
               style: const TextStyle(fontSize: 11, color: NsColors.sub)),
           const Spacer(),
-          const Text('suspect', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFD9407A))),
+          const Text('suspect', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: NsColors.alert)),
         ]),
         const SizedBox(height: 14),
         Row(children: [
@@ -508,7 +508,7 @@ class _LabScreenState extends State<LabScreen> with SingleTickerProviderStateMix
                           duration: const Duration(milliseconds: 250),
                           width: len,
                           decoration: BoxDecoration(
-                            gradient: LinearGradient(colors: pos ? const [Color(0xFFFF8FBE), Color(0xFFE2457F)] : const [Color(0xFF7FD6A8), Color(0xFF2F966E)]),
+                            gradient: LinearGradient(colors: pos ? const [Color(0xFFFF8FBE), NsColors.pink] : const [Color(0xFF7FD6A8), NsColors.ok]),
                             borderRadius: BorderRadius.circular(6),
                           ),
                         ),
@@ -592,7 +592,7 @@ class _LabScreenState extends State<LabScreen> with SingleTickerProviderStateMix
             Chip3D(label: 'Ponction ${e.$2}', height: 34, selected: false, color: const Color(0xFFA06EF0), onTap: () => _fillExample(e.$1)),
         ]),
         if (_inputError != null)
-          Padding(padding: const EdgeInsets.only(top: 8), child: Text(_inputError!, style: const TextStyle(color: Color(0xFFD9407A), fontWeight: FontWeight.w700))),
+          Padding(padding: const EdgeInsets.only(top: 8), child: Text(_inputError!, style: const TextStyle(color: NsColors.alert, fontWeight: FontWeight.w700))),
         const SizedBox(height: 14),
         Pill3D(
           width: double.infinity,
@@ -641,13 +641,13 @@ class _LabScreenState extends State<LabScreen> with SingleTickerProviderStateMix
         if (_step == 3)
           ClayCard(
             bottom: const Color(0xFFDEF4EA),
-            shadow: const Color(0xFF2F966E),
+            shadow: NsColors.ok,
             child: Text(
               _patient == null
                   ? 'Exemple : rien n’est envoyé (aucun code patiente).'
                   : 'Envoyé · le cas ${_patient!.uid} apparaît chez le médecin.\nLa patiente recevra un rendez-vous, sans résultat médical.',
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Color(0xFF2F966E), fontWeight: FontWeight.w700),
+              style: const TextStyle(color: NsColors.ok, fontWeight: FontWeight.w700),
             ),
           ),
         TextButton(

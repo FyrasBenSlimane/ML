@@ -34,7 +34,7 @@ class ParcoursScreen extends StatelessWidget {
                     IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.arrow_back_rounded, color: NsColors.ink)),
                     Image.asset('assets/images/planet_jardin.png', width: 52),
                     const SizedBox(width: 10),
-                    const Text('Planète Parcours', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: NsColors.ink)),
+                    Text('Planète Parcours', style: brandTitle(size: 26)),
                   ]),
                 ),
                 Text('$done étape${done > 1 ? 's' : ''} sur ${steps.length} · ton jardin pousse 🌱', style: const TextStyle(fontSize: 16, color: NsColors.sub)),
@@ -96,7 +96,7 @@ class ParcoursScreen extends StatelessWidget {
             Text(s.$2, style: const TextStyle(color: NsColors.sub)),
           ]),
         ),
-        Icon(s.$3 ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, color: s.$3 ? const Color(0xFF2F966E) : const Color(0xFFCDB9DA), size: 28),
+        Icon(s.$3 ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, color: s.$3 ? NsColors.ok : const Color(0xFFCDB9DA), size: 28),
       ]),
     );
   }

@@ -40,9 +40,9 @@ CaseProposal proposeFor(PatientRecord r) {
 }
 
 const _tierCol = {
-  RiskTier.habituel: Color(0xFF2F966E),
-  RiskTier.augmente: Color(0xFFDE8028),
-  RiskTier.eleve: Color(0xFFD9407A),
+  RiskTier.habituel: NsColors.ok,
+  RiskTier.augmente: NsColors.doubt,
+  RiskTier.eleve: NsColors.alert,
 };
 
 /// Tableau de bord des cas reçus par la caravane : nom + ID, avis du modèle, message, prélèvements.
@@ -76,20 +76,17 @@ class _CaravaneInboxState extends State<CaravaneInbox> {
           padding: EdgeInsets.fromLTRB(pad, 12, pad, pad),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Wrap(spacing: 12, runSpacing: 12, children: [
-              _counter('Cas reçus', cases.length, const Color(0xFFE2457F)),
-              _counter('Prélèvements demandés', props.values.where((x) => x.prelev).length, const Color(0xFFD9407A)),
-              _counter('Messages à envoyer', cases.where((c) => c.messages.isEmpty).length, const Color(0xFFDE8028)),
-              _counter('Messages envoyés', cases.where((c) => c.messages.isNotEmpty).length, const Color(0xFF2F966E)),
+              _counter('Cas reçus', cases.length, NsColors.pink),
+              _counter('Prélèvements demandés', props.values.where((x) => x.prelev).length, NsColors.alert),
+              _counter('Messages à envoyer', cases.where((c) => c.messages.isEmpty).length, NsColors.doubt),
+              _counter('Messages envoyés', cases.where((c) => c.messages.isNotEmpty).length, NsColors.ok),
             ]),
             const SizedBox(height: 18),
             if (cases.isEmpty)
-              const Card2D(
-                child: Column(children: [
-                  Icon(Icons.inbox_rounded, size: 40, color: NsColors.sub),
-                  SizedBox(height: 8),
-                  Text('Aucun cas reçu pour l’instant', style: TextStyle(fontWeight: FontWeight.w800, color: NsColors.ink)),
-                  Text('Une patiente apparaît ici dès qu’elle envoie sa fiche.', style: TextStyle(fontSize: 12, color: NsColors.sub)),
-                ]),
+              const EmptyState(
+                icon: Icons.inbox_rounded,
+                title: 'Aucun cas reçu pour l’instant',
+                hint: 'Une patiente apparaît ici dès qu’elle envoie sa fiche.',
               )
             else if (widget.wide)
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -131,10 +128,10 @@ class _CaravaneInboxState extends State<CaravaneInbox> {
     final on = c.uid == _uid;
     final col = pr.tier == null ? NsColors.sub : _tierCol[pr.tier]!;
     final (status, scol) = c.messages.isNotEmpty
-        ? ('message envoyé', const Color(0xFF2F966E))
+        ? ('message envoyé', NsColors.ok)
         : pr.prelev
-            ? ('prélèvement demandé', const Color(0xFFD9407A))
-            : ('à lire', const Color(0xFFDE8028));
+            ? ('prélèvement demandé', NsColors.alert)
+            : ('à lire', NsColors.doubt);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: InkWell(
@@ -145,7 +142,7 @@ class _CaravaneInboxState extends State<CaravaneInbox> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
             color: on ? const Color(0xFFFFF0F6) : Colors.white,
-            border: Border.all(color: on ? const Color(0xFFD9407A) : kLine, width: on ? 1.5 : 1),
+            border: Border.all(color: on ? NsColors.alert : kLine, width: on ? 1.5 : 1),
           ),
           child: Row(children: [
             Dot2D(color: col, size: 40, child: Text(c.firstName.isEmpty ? '?' : c.firstName.characters.first.toUpperCase())),
@@ -156,11 +153,7 @@ class _CaravaneInboxState extends State<CaravaneInbox> {
                 Text('${c.uid}${c.village.isEmpty ? '' : ' · ${c.village}'}', style: const TextStyle(fontSize: 12, color: NsColors.sub), overflow: TextOverflow.ellipsis),
               ]),
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-              decoration: BoxDecoration(color: scol.withOpacity(0.12), borderRadius: BorderRadius.circular(12)),
-              child: Text(status, style: TextStyle(fontSize: 10.5, color: scol, fontWeight: FontWeight.w800)),
-            ),
+            StatusChip(status, color: scol),
           ]),
         ),
       ),
@@ -231,7 +224,7 @@ class _DetailState extends State<_Detail> {
                   Flexible(
                     child: Text(a,
                         textAlign: TextAlign.right,
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: q == 'Boule ressentie' && a == 'Oui' ? const Color(0xFFD9407A) : NsColors.ink)),
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: q == 'Boule ressentie' && a == 'Oui' ? NsColors.alert : NsColors.ink)),
                   ),
                 ]),
               ),
@@ -268,7 +261,7 @@ class _DetailState extends State<_Detail> {
           const SizedBox(height: 4),
           for (final e in top.take(3))
             Text('${e.value >= 0 ? '▲' : '▼'} ${FullaRiskModel.labels[e.key] ?? e.key}  ${e.value >= 0 ? '+' : '−'}${(e.value.abs() * 100).toStringAsFixed(1)} pts',
-                style: TextStyle(fontSize: 12, color: e.value >= 0 ? const Color(0xFFD9407A) : const Color(0xFF2F966E), fontWeight: FontWeight.w600)),
+                style: TextStyle(fontSize: 12, color: e.value >= 0 ? NsColors.alert : NsColors.ok, fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
           const Text('Aide à la décision : le médecin garde la main.', style: TextStyle(fontSize: 10.5, color: NsColors.sub)),
         ]),
@@ -289,7 +282,7 @@ class _DetailState extends State<_Detail> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(m.text, style: const TextStyle(color: NsColors.ink)),
             const SizedBox(height: 4),
-            Text('envoyé ${m.date} · ${m.seen ? 'lu par la patiente ✓✓' : 'pas encore lu'}', style: const TextStyle(fontSize: 11, color: Color(0xFF2F8F6B), fontWeight: FontWeight.w700)),
+            Text('envoyé ${m.date} · ${m.seen ? 'lu par la patiente ✓✓' : 'pas encore lu'}', style: const TextStyle(fontSize: 11, color: NsColors.ok, fontWeight: FontWeight.w700)),
           ]),
         ),
       TextField(
@@ -339,7 +332,7 @@ class _DetailState extends State<_Detail> {
       const SizedBox(height: 10),
       Button2D(
         height: 44,
-        color: const Color(0xFF8A5BC9),
+        color: NsColors.violet,
         onTap: () => widget.onOpenLab(r.uid),
         child: const Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.science_rounded, size: 18),
@@ -358,10 +351,10 @@ class SampleList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const bins = [('biopsie évitée', Color(0xFF2F966E)), ('à discuter', Color(0xFFDE8028)), ('biopsie nécessaire', Color(0xFFD9407A))];
-    const ia = {'benin': ('bénin', Color(0xFF2F966E)), 'doute': ('doute', Color(0xFFDE8028)), 'prioritaire': ('suspect', Color(0xFFD9407A))};
+    const bins = [('biopsie évitée', NsColors.ok), ('à discuter', NsColors.doubt), ('biopsie nécessaire', NsColors.alert)];
+    const ia = {'benin': ('bénin', NsColors.ok), 'doute': ('doute', NsColors.doubt), 'prioritaire': ('suspect', NsColors.alert)};
     final samples = FullaStore.instance.byUid(uid)?.samples ?? const <Sample>[];
-    if (samples.isEmpty) return const Text('Aucune lame pour l’instant.', style: TextStyle(fontSize: 12.5, color: NsColors.sub));
+    if (samples.isEmpty) return const StatusChip('aucune lame pour l’instant', icon: Icons.crop_portrait_rounded);
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 460),
       child: Column(children: [
@@ -371,7 +364,7 @@ class SampleList extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(color: const Color(0xFFF9F4FA), borderRadius: BorderRadius.circular(10)),
             child: Row(children: [
-              const Icon(Icons.crop_portrait_rounded, color: Color(0xFF8A5BC9)),
+              const Icon(Icons.crop_portrait_rounded, color: NsColors.violet),
               const SizedBox(width: 8),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

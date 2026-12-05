@@ -25,9 +25,9 @@ class DoctorLightTable extends StatefulWidget {
 
 /// Ordre des bacs = ordre de l'énumération Triage (benin, doute, prioritaire).
 const _bins = [
-  ('Biopsie évitée', 'tumeur bénigne, suivi simple', Color(0xFF2F966E)),
-  ('À discuter', 'cas limite, avis collégial', Color(0xFFDE8028)),
-  ('Biopsie nécessaire', 'suspect, prise en charge rapide', Color(0xFFD9407A)),
+  ('Biopsie évitée', 'tumeur bénigne, suivi simple', NsColors.ok),
+  ('À discuter', 'cas limite, avis collégial', NsColors.doubt),
+  ('Biopsie nécessaire', 'suspect, prise en charge rapide', NsColors.alert),
 ];
 
 class _Slide {
@@ -104,7 +104,7 @@ class _DoctorLightTableState extends State<DoctorLightTable> with SingleTickerPr
     });
     if (bin != ai) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        backgroundColor: const Color(0xFFDE8028),
+        backgroundColor: NsColors.doubt,
         content: Text('${s.id} : vous avez choisi « ${_bins[bin].$1} », l’IA proposait « ${_bins[ai].$1} ».'),
       ));
     }
@@ -132,9 +132,9 @@ class _DoctorLightTableState extends State<DoctorLightTable> with SingleTickerPr
           padding: EdgeInsets.all(widget.wide ? 32 : 16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              const Expanded(
+              Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('La table lumineuse', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: NsColors.ink)),
+                  Text('La table lumineuse', style: brandTitle(size: 28)),
                   Text('Les lames de chaque patiente · glissez-les dans un bac · le halo montre le choix de l’IA · partie d’Emna', style: TextStyle(fontSize: 14, color: NsColors.sub)),
                 ]),
               ),
@@ -158,7 +158,7 @@ class _DoctorLightTableState extends State<DoctorLightTable> with SingleTickerPr
               Chip2D(
                 label: 'Exemples (jeu de test)',
                 selected: _patient == null,
-                color: const Color(0xFF8A5BC9),
+                color: NsColors.violet,
                 onTap: () => setState(() {
                   _patient = null;
                   _picked = true;
@@ -167,8 +167,12 @@ class _DoctorLightTableState extends State<DoctorLightTable> with SingleTickerPr
             ]),
             if (_withSlides.isEmpty)
               const Padding(
-                padding: EdgeInsets.only(top: 6),
-                child: Text('Aucune patiente n’a encore de lame : ajoutez-en depuis sa fiche (« Cas reçus »).', style: TextStyle(fontSize: 12, color: NsColors.sub)),
+                padding: EdgeInsets.only(top: 10),
+                child: EmptyState(
+                  icon: Icons.crop_portrait_rounded,
+                  title: 'Aucune lame pour l’instant',
+                  hint: 'Préparez-en une dans l’onglet « Laboratoire · préparer ».',
+                ),
               ),
             const SizedBox(height: 18),
             // la table qui s'éclaire

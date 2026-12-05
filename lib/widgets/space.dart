@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import 'fx3d.dart';
+import 'package:neuroscan/theme.dart';
 
 /// Fond d'espace animé : dégradé violet, étoiles qui scintillent,
 /// étoiles filantes, et cœurs qui jaillissent là où on touche l'écran.
@@ -201,7 +202,7 @@ class _FloatingPlanetState extends State<FloatingPlanet> with TickerProviderStat
                     child: AnimatedBuilder(
                       animation: _float,
                       builder: (_, child) => Transform.scale(scale: 1 + 0.12 * sin(_float.value * 4 * pi), child: child),
-                      child: Orb(color: const Color(0xFFE2457F), size: 40, child: Text(widget.badge!)),
+                      child: Orb(color: NsColors.pink, size: 40, child: Text(widget.badge!)),
                     ),
                   ),
               ]),
@@ -219,9 +220,9 @@ class _FloatingPlanetState extends State<FloatingPlanet> with TickerProviderStat
                     ],
                   ),
                   child: Column(children: [
-                    Text(widget.label!, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF34203F))),
+                    Text(widget.label!, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: NsColors.ink)),
                     if (widget.sublabel != null)
-                      Text(widget.sublabel!, style: const TextStyle(fontSize: 12, color: Color(0xFF78648A))),
+                      Text(widget.sublabel!, style: const TextStyle(fontSize: 12, color: NsColors.sub)),
                   ]),
                 ),
               ],

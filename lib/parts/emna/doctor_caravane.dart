@@ -28,13 +28,13 @@ class _DoctorCaravaneState extends State<DoctorCaravane> {
       Padding(
         padding: EdgeInsets.fromLTRB(widget.wide ? 32 : 16, widget.wide ? 26 : 14, 16, 4),
         child: Wrap(spacing: 10, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(right: 14),
-            child: Text('Caravane', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: NsColors.ink)),
+            child: Text('Caravane', style: brandTitle(size: 28)),
           ),
           Chip2D(label: 'Cas reçus', selected: _tab == 0, onTap: () => setState(() => _tab = 0)),
-          Chip2D(label: 'Laboratoire · préparer', selected: _tab == 1, color: const Color(0xFF8A5BC9), onTap: () => setState(() => _tab = 1)),
-          Chip2D(label: 'Lames lumineuses', selected: _tab == 2, color: const Color(0xFFDE8028), onTap: () => setState(() => _tab = 2)),
+          Chip2D(label: 'Laboratoire · préparer', selected: _tab == 1, color: NsColors.violet, onTap: () => setState(() => _tab = 1)),
+          Chip2D(label: 'Lames lumineuses', selected: _tab == 2, color: NsColors.doubt, onTap: () => setState(() => _tab = 2)),
         ]),
       ),
       Expanded(
@@ -78,9 +78,9 @@ class _DoctorCellLabState extends State<_DoctorCellLab> {
   Widget build(BuildContext context) {
     final p = FullaModel.predict(_v);
     final (title, col) = switch (FullaModel.triage(p)) {
-      Triage.benin => ('Bénin · biopsie évitable', const Color(0xFF2F966E)),
-      Triage.doute => ('Zone de doute · avis du médecin', const Color(0xFFDE8028)),
-      Triage.prioritaire => ('Suspect · biopsie nécessaire', const Color(0xFFD9407A)),
+      Triage.benin => ('Bénin · biopsie évitable', NsColors.ok),
+      Triage.doute => ('Zone de doute · avis du médecin', NsColors.doubt),
+      Triage.prioritaire => ('Suspect · biopsie nécessaire', NsColors.alert),
     };
     final cell = Card2D(
       child: Column(children: [
@@ -100,7 +100,7 @@ class _DoctorCellLabState extends State<_DoctorCellLab> {
             Chip2D(
               label: e.$2,
               selected: false,
-              color: const Color(0xFF8A5BC9),
+              color: NsColors.violet,
               onTap: () => setState(() => _v.setAll(0, FullaModel.examples[e.$1]!)),
             ),
         ]),
@@ -117,7 +117,7 @@ class _DoctorCellLabState extends State<_DoctorCellLab> {
             Text(_fmt(_v[i]), style: const TextStyle(fontWeight: FontWeight.w800, color: NsColors.ink)),
           ]),
           SliderTheme(
-            data: slider2D(context, const Color(0xFF8A5BC9)),
+            data: slider2D(context, NsColors.violet),
             child: Slider(
               value: _v[i].clamp(FullaModel.minV[i], FullaModel.maxV[i]),
               min: FullaModel.minV[i],

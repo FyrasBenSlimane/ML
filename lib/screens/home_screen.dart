@@ -9,6 +9,7 @@ import 'soin_screen.dart';
 import '../widgets/fx3d.dart';
 import 'bientot_screen.dart';
 import 'package:neuroscan/parts/faycal/famille_screen.dart';
+import 'package:neuroscan/theme.dart';
 
 /// Espace patiente : 6 planètes de même taille, une par membre du groupe (Emna, Fatma, Fayçal, Ryma, Naj, Fyras).
 class HomeScreen extends StatelessWidget {
@@ -39,9 +40,9 @@ class HomeScreen extends StatelessWidget {
             padding: const EdgeInsets.all(22),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Row(children: [
-                Icon(Icons.mail_rounded, color: Color(0xFFE2457F)),
+                Icon(Icons.mail_rounded, color: NsColors.pink),
                 SizedBox(width: 8),
-                Text('Messages de ton médecin', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFF34203F))),
+                Text('Messages de ton médecin', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: NsColors.ink)),
               ]),
               const SizedBox(height: 14),
               Flexible(
@@ -54,9 +55,9 @@ class HomeScreen extends StatelessWidget {
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(color: const Color(0xFFFFF0F6), borderRadius: BorderRadius.circular(18)),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(m.text, style: const TextStyle(fontSize: 15, height: 1.35, color: Color(0xFF34203F))),
+                          Text(m.text, style: const TextStyle(fontSize: 15, height: 1.35, color: NsColors.ink)),
                           const SizedBox(height: 6),
-                          Text(m.date, style: const TextStyle(fontSize: 11, color: Color(0xFF78648A))),
+                          Text(m.date, style: const TextStyle(fontSize: 11, color: NsColors.sub)),
                         ]),
                       ),
                   ]),
@@ -115,7 +116,7 @@ class HomeScreen extends StatelessWidget {
               FloatingPlanet(
                 image: 'assets/images/planet_menthe.png', size: size, glow: const Color(0xFF7FD6B0), spinSeconds: 30, floatPhase: 5,
                 label: 'Planète Menthe', sublabel: 'Fyras · bientôt',
-                onTap: () => _open(context, const BientotScreen(planet: 'Planète Menthe', image: 'assets/images/planet_menthe.png', member: 'Fyras', color: Color(0xFF2F966E))),
+                onTap: () => _open(context, const BientotScreen(planet: 'Planète Menthe', image: 'assets/images/planet_menthe.png', member: 'Fyras', color: NsColors.ok)),
               ),
             ];
             return Column(children: [
@@ -124,7 +125,7 @@ class HomeScreen extends StatelessWidget {
                 Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   Image.asset('assets/images/logo.png', width: 64),
                   const SizedBox(width: 8),
-                  const Text('Fulla', style: TextStyle(fontSize: 38, fontWeight: FontWeight.w900, color: Color(0xFFFFB3D4), shadows: [Shadow(color: Color(0xAAE2457F), blurRadius: 18), Shadow(color: Color(0xFF5A1E4A), offset: Offset(0, 3))])),
+                  Text('Fulla', style: brandTitle(size: 40, color: const Color(0xFFFFB3D4), shadows: const [Shadow(color: Color(0xAAE2457F), blurRadius: 18), Shadow(color: Color(0xFF5A1E4A), offset: Offset(0, 3))])),
                 ]),
                 Positioned(
                   right: 12,
@@ -153,16 +154,16 @@ class HomeScreen extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                       shadow: Colors.black,
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(me.unreadMessages > 0 ? Icons.mark_email_unread_rounded : Icons.mail_rounded, color: const Color(0xFFE2457F), size: 30),
+                        Icon(me.unreadMessages > 0 ? Icons.mark_email_unread_rounded : Icons.mail_rounded, color: NsColors.pink, size: 30),
                         const SizedBox(width: 10),
                         Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                           Text(me.unreadMessages > 0 ? 'Nouveau message de ton médecin' : 'Messages de ton médecin',
-                              style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF34203F))),
-                          const Text('touche pour le lire', style: TextStyle(fontSize: 12, color: Color(0xFF78648A))),
+                              style: const TextStyle(fontWeight: FontWeight.w800, color: NsColors.ink)),
+                          const Text('touche pour le lire', style: TextStyle(fontSize: 12, color: NsColors.sub)),
                         ]),
                         if (me.unreadMessages > 0) ...[
                           const SizedBox(width: 10),
-                          CircleAvatar(radius: 11, backgroundColor: const Color(0xFFE2457F), child: Text('${me.unreadMessages}', style: const TextStyle(fontSize: 12, color: Colors.white, fontWeight: FontWeight.w800))),
+                          CircleAvatar(radius: 11, backgroundColor: NsColors.pink, child: Text('${me.unreadMessages}', style: const TextStyle(fontSize: 12, color: Colors.white, fontWeight: FontWeight.w800))),
                         ],
                       ]),
                     ),
@@ -181,8 +182,8 @@ class HomeScreen extends StatelessWidget {
                         Flower3D(size: 36),
                         SizedBox(width: 10),
                         Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                          Text('Ton plan de soin est prêt', style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF34203F))),
-                          Text('ton médecin t’attend pour en parler', style: TextStyle(fontSize: 12, color: Color(0xFF78648A))),
+                          Text('Ton plan de soin est prêt', style: TextStyle(fontWeight: FontWeight.w800, color: NsColors.ink)),
+                          Text('ton médecin t’attend pour en parler', style: TextStyle(fontSize: 12, color: NsColors.sub)),
                         ]),
                       ]),
                     ),

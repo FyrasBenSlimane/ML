@@ -1,11 +1,11 @@
 {
-    "name": "neuroscan",
-    "short_name": "neuroscan",
+    "name": "Fulla",
+    "short_name": "Fulla",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#E2457F",
+    "theme_color": "#E2457F",
+    "description": "Fulla : accompagnement du cancer du sein",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

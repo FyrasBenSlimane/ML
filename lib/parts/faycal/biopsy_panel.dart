@@ -37,9 +37,9 @@ const _cases = [
 ];
 
 const _blue = Color(0xFF3C82D2);
-const _green = Color(0xFF2F966E);
-const _orange = Color(0xFFDE8028);
-const _rose = Color(0xFFD9407A);
+const _green = NsColors.ok;
+const _orange = NsColors.doubt;
+const _rose = NsColors.alert;
 
 class _BiopsyPanelState extends State<BiopsyPanel> {
   int _i = 0;
@@ -97,7 +97,7 @@ class _BiopsyPanelState extends State<BiopsyPanel> {
     return SingleChildScrollView(
       padding: EdgeInsets.all(widget.wide ? 32 : 16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('Biopsie évitable', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: NsColors.ink)),
+        Text('Biopsie évitable', style: brandTitle(size: 28)),
         const Text('Aide au diagnostic après ponction · le chirurgien décide · partie de Fayçal', style: TextStyle(fontSize: 14, color: NsColors.sub)),
         const SizedBox(height: 18),
         if (widget.wide)

@@ -1,12 +1,16 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../session.dart';
 import '../store.dart';
 import '../theme.dart';
+import '../widgets/effects.dart';
 import '../widgets/fx3d.dart';
+import '../widgets/speech.dart';
 
-/// Connexion / inscription avec choix du rôle.
-/// Démo : n'importe quelle saisie est acceptée.
+/// Premier écran : logo Fulla + connexion / inscription, avec choix du rôle (patiente ou médecin).
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -14,7 +18,10 @@ class LoginScreen extends StatefulWidget {
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
+class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin {
+  late final AnimationController _float = AnimationController(vsync: this, duration: const Duration(seconds: 4))..repeat();
+  late final AnimationController _petals = AnimationController(vsync: this, duration: const Duration(seconds: 20))..repeat();
+  bool _showPass = false;
   Role _role = Role.patiente;
   bool _signup = false;
   bool _consent = false;
@@ -29,6 +36,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
+    _float.dispose();
+    _petals.dispose();
+    stopSpeaking();
     _phone.dispose();
     _first.dispose();
     _village.dispose();
@@ -91,82 +101,130 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: LayoutBuilder(builder: (context, box) {
-        final wide = box.maxWidth > 900;
-        final left = _rolePicker(wide);
-        final right = _form();
-        if (wide) {
-          return Row(children: [
-            Expanded(
-              flex: 11,
-              child: Aurora(
-                base: const [Color(0xFFFFE1EE), Color(0xFFE4D6FF)],
-                blobs: const [Color(0xFFFFB8D6), Color(0xFFD3BDFF), Color(0xFFFFD3E6), Color(0xFFC9D8FF)],
-                child: SafeArea(child: Center(child: SingleChildScrollView(child: left))),
-              ),
-            ),
-            Expanded(
-              flex: 9,
-              child: Aurora(
-                base: const [Color(0xFFFFF6FA), Color(0xFFF3E6FB)],
-                child: SafeArea(child: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(40), child: Reveal(delay: 150, child: ClayCard(padding: const EdgeInsets.all(32), radius: 34, lift: false, child: right))))),
-              ),
-            ),
-          ]);
-        }
-        return Aurora(
-          base: const [Color(0xFFFFE1EE), Color(0xFFE4D6FF)],
-          child: SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(children: [
-                left,
-                const SizedBox(height: 16),
-                ClayCard(padding: const EdgeInsets.all(22), radius: 28, child: right),
-              ]),
-            ),
+      body: Aurora(
+        base: const [Color(0xFFFFE6F1), Color(0xFFF1E3FF)],
+        blobs: const [Color(0xFFFFB8D6), Color(0xFFD3BDFF), Color(0xFFFFD3E6), Color(0xFFFFC4E0)],
+        child: Stack(children: [
+          // pétales qui tombent doucement
+          Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: PetalsPainter(_petals, opacity: 0.45)))),
+          Positioned.fill(
+            child: SafeArea(
+            child: LayoutBuilder(builder: (context, box) {
+              final wide = box.maxWidth > 900;
+              final card = Reveal(
+                delay: 250,
+                child: ClayCard(padding: EdgeInsets.all(wide ? 32 : 22), radius: 34, lift: false, child: _form()),
+              );
+              if (wide) {
+                return Row(children: [
+                  Expanded(flex: 11, child: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(40), child: _hero(true)))),
+                  Expanded(flex: 9, child: Center(child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(16, 32, 48, 32), child: card))),
+                ]);
+              }
+              return SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 480),
+                    child: Column(children: [_hero(false), const SizedBox(height: 18), card]),
+                  ),
+                ),
+              );
+            }),
           ),
-        );
-      }),
-    );
-  }
-
-  Widget _rolePicker(bool wide) {
-    return Padding(
-      padding: EdgeInsets.all(wide ? 40 : 8),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 520),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Image.asset('assets/images/logo.png', width: 54),
-            const SizedBox(width: 10),
-            const Text('Fulla', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: NsColors.pink)),
-          ]),
-          const SizedBox(height: 22),
-          const Text('Bienvenue 🌸', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: NsColors.ink, height: 1.1)),
-          const SizedBox(height: 6),
-          const Text('Le dépistage du cancer du sein, au plus près des femmes.\nChoisis ton espace :',
-              style: TextStyle(fontSize: 15, color: NsColors.sub, height: 1.4)),
-          const SizedBox(height: 22),
-          for (var i = 0; i < _roles.length; i++)
-            Reveal(
-              delay: 80 * i,
-              child: _RoleCard(
-                title: _roles[i].$2,
-                sub: _roles[i].$3,
-                icon: _roles[i].$4,
-                color: _roles[i].$5,
-                selected: _role == _roles[i].$1,
-                onTap: () => setState(() {
-                  _role = _roles[i].$1;
-                  _codeSent = false;
-                }),
-              ),
-            ),
+          ),
         ]),
       ),
     );
   }
+
+  /// Le logo Fulla qui flotte, avec un halo, et la phrase d'accueil.
+  Widget _hero(bool wide) {
+    final logoW = wide ? 400.0 : 240.0;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 560),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Reveal(
+          child: SizedBox(
+            width: logoW * 1.15,
+            height: logoW * 0.82,
+            child: Stack(alignment: Alignment.center, children: [
+              // halo rose derrière le cœur
+              Container(
+                width: logoW * 1.1,
+                height: logoW * 0.8,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(colors: [Color(0x66FF8CC0), Color(0x00FF8CC0)]),
+                ),
+              ),
+              AnimatedBuilder(
+                animation: _float,
+                builder: (context, child) => Transform.translate(
+                  offset: Offset(0, sin(_float.value * 2 * pi) * 9),
+                  child: Transform.rotate(angle: sin(_float.value * 2 * pi) * 0.025, child: child),
+                ),
+                child: Image.asset('assets/images/logo.png', width: logoW),
+              ),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Reveal(
+          delay: 120,
+          // même style d'écriture que le logo : script arrondi, rose, liseré blanc
+          child: Text(
+            'Le dépistage du cancer du sein,\nau plus près des femmes.',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.pacifico(
+              fontSize: wide ? 30 : 22,
+              height: 1.45,
+              color: const Color(0xFFE0337A),
+              shadows: const [
+                Shadow(color: Colors.white, offset: Offset(0, 2), blurRadius: 0),
+                Shadow(color: Colors.white, offset: Offset(0, -1), blurRadius: 0),
+                Shadow(color: Color(0x66C2185B), offset: Offset(0, 4), blurRadius: 8),
+              ],
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  /// Choix du rôle dans la carte : deux pastilles.
+  Widget _roleSwitch() => Row(children: [
+        for (var i = 0; i < _roles.length; i++) ...[
+          if (i > 0) const SizedBox(width: 10),
+          Expanded(
+            child: GestureDetector(
+              onTap: () => setState(() {
+                _role = _roles[i].$1;
+                _codeSent = false;
+              }),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(22),
+                  color: _role == _roles[i].$1 ? _roles[i].$5 : Colors.white,
+                  border: Border.all(color: _role == _roles[i].$1 ? _roles[i].$5 : const Color(0xFFF0D6E4), width: 2),
+                  boxShadow: _role == _roles[i].$1 ? [BoxShadow(color: _roles[i].$5.withOpacity(0.35), blurRadius: 14, offset: const Offset(0, 6))] : const [],
+                ),
+                child: Column(children: [
+                  Icon(_roles[i].$4, color: _role == _roles[i].$1 ? Colors.white : _roles[i].$5, size: 26),
+                  const SizedBox(height: 4),
+                  Text(_roles[i].$2,
+                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: _role == _roles[i].$1 ? Colors.white : NsColors.ink)),
+                  Text(_roles[i].$3,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 11, color: _role == _roles[i].$1 ? Colors.white.withOpacity(0.9) : NsColors.sub)),
+                ]),
+              ),
+            ),
+          ),
+        ],
+      ]);
 
   Widget _form() {
     final isPatient = _role == Role.patiente;
@@ -182,7 +240,9 @@ class _LoginScreenState extends State<LoginScreen> {
             _tab('Créer un compte', _signup, () => setState(() => _signup = true)),
           ]),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 18),
+        _roleSwitch(),
+        const SizedBox(height: 20),
         Text(
           switch (_role) {
             Role.patiente => _signup ? 'Bienvenue parmi nous' : 'Bon retour !',
@@ -216,10 +276,9 @@ class _LoginScreenState extends State<LoginScreen> {
             width: double.infinity,
             height: 50,
             color: const Color(0xFFF59AC4),
-            onTap: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-              backgroundColor: NsColors.ink,
-              content: Text('🔊 Les explications seront lues à voix haute (bientôt).'),
-            )),
+            onTap: () => speakNow(cleanForSpeech(_signup
+                ? 'Bienvenue sur Fulla. Écris ton prénom, ton numéro de téléphone et ton village, coche la case d’accord, puis touche Créer mon espace. Ton numéro te donne ton code Fulla, sans mot de passe.'
+                : 'Bon retour sur Fulla. Écris ton numéro de téléphone, puis touche Entrer.')),
             child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               Icon(Icons.volume_up_rounded),
               SizedBox(width: 8),
@@ -278,7 +337,8 @@ class _LoginScreenState extends State<LoginScreen> {
         ] else ...[
           _field('Identifiant ou e-mail', Icons.person_rounded, keyboard: TextInputType.emailAddress, controller: _ident),
           const SizedBox(height: 12),
-          _field('Mot de passe', Icons.lock_rounded, obscure: true, controller: _pass),
+          _field('Mot de passe', Icons.lock_rounded, obscure: !_showPass, controller: _pass,
+              suffix: IconButton(icon: Icon(_showPass ? Icons.visibility_off_rounded : Icons.visibility_rounded, color: NsColors.sub), onPressed: () => setState(() => _showPass = !_showPass))),
         ],
       ];
 
@@ -301,13 +361,14 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
       );
 
-  Widget _field(String hint, IconData icon, {bool obscure = false, TextInputType? keyboard, TextEditingController? controller}) => TextField(
+  Widget _field(String hint, IconData icon, {bool obscure = false, TextInputType? keyboard, TextEditingController? controller, Widget? suffix}) => TextField(
         controller: controller,
         obscureText: obscure,
         keyboardType: keyboard,
         decoration: InputDecoration(
           hintText: hint,
           prefixIcon: Icon(icon, color: NsColors.pink),
+          suffixIcon: suffix,
           filled: true,
           fillColor: const Color(0xFFFFFBFD),
           contentPadding: const EdgeInsets.symmetric(vertical: 16),
@@ -316,96 +377,4 @@ class _LoginScreenState extends State<LoginScreen> {
           focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: const BorderSide(color: NsColors.pink, width: 2)),
         ),
       );
-}
-
-/// Carte de rôle : tuile 3D colorée avec une icône, titre, sous-titre, coche quand elle est choisie.
-class _RoleCard extends StatefulWidget {
-  const _RoleCard({required this.title, required this.sub, required this.icon, required this.color, required this.selected, required this.onTap});
-  final String title, sub;
-  final IconData icon;
-  final Color color;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  State<_RoleCard> createState() => _RoleCardState();
-}
-
-class _RoleCardState extends State<_RoleCard> {
-  bool _hover = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = widget.color;
-    final on = widget.selected;
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
-      child: GestureDetector(
-        onTap: widget.onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          margin: const EdgeInsets.only(bottom: 14),
-          padding: const EdgeInsets.fromLTRB(14, 14, 18, 14),
-          transform: Matrix4.translationValues(on ? 8 : (_hover ? 4 : 0), 0, 0),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(26),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: on ? [Colors.white, lighten(c, 0.82)] : [Colors.white.withOpacity(0.85), Colors.white.withOpacity(0.6)],
-            ),
-            border: Border.all(color: on ? c : Colors.white, width: 2),
-            boxShadow: [
-              BoxShadow(color: c.withOpacity(on ? 0.35 : (_hover ? 0.22 : 0.12)), blurRadius: on ? 26 : 16, offset: const Offset(0, 10)),
-            ],
-          ),
-          child: Row(children: [
-            // tuile 3D
-            Container(
-              width: 62,
-              height: 62,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(20),
-                gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [lighten(c, 0.3), darken(c, 0.12)]),
-                boxShadow: [
-                  BoxShadow(color: c.withOpacity(0.45), blurRadius: 12, offset: const Offset(0, 6)),
-                  BoxShadow(color: darken(c, 0.3), offset: const Offset(0, 3)),
-                ],
-              ),
-              child: Stack(alignment: Alignment.center, children: [
-                Positioned(
-                  top: 6,
-                  left: 8,
-                  right: 8,
-                  child: Container(height: 16, decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: Colors.white.withOpacity(0.28))),
-                ),
-                Icon(widget.icon, color: Colors.white, size: 32),
-              ]),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(widget.title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: NsColors.ink)),
-                const SizedBox(height: 2),
-                Text(widget.sub, style: const TextStyle(fontSize: 13, color: NsColors.sub)),
-              ]),
-            ),
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 220),
-              width: 30,
-              height: 30,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: on ? c : Colors.transparent,
-                border: Border.all(color: on ? c : const Color(0xFFD9C8E4), width: 2),
-              ),
-              child: on ? const Icon(Icons.check_rounded, color: Colors.white, size: 18) : null,
-            ),
-          ]),
-        ),
-      ),
-    );
-  }
 }

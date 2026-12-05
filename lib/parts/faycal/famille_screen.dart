@@ -46,7 +46,7 @@ class _FamilleScreenState extends State<FamilleScreen> {
                 IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.arrow_back_rounded, color: NsColors.ink)),
                 Image.asset('assets/images/planet_jardin.png', width: 52),
                 const SizedBox(width: 10),
-                const Text('Planète Racines', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: NsColors.ink)),
+                Text('Planète Racines', style: brandTitle(size: 26)),
               ]),
             ),
             Expanded(

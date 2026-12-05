@@ -154,9 +154,9 @@ class _CaravaneChatState extends State<CaravaneChat> {
     final us = sw.elapsedMicroseconds;
     final t = FullaModel.triage(p);
     final (title, msg, col) = switch (t) {
-      Triage.benin => ('Bénin · suivi normal', 'Zone bénigne : l’IA est sûre. Le médecin confirmera quand même.', const Color(0xFF2F966E)),
-      Triage.doute => ('Doute → avis du médecin', 'Zone de doute : je préfère passer la main au médecin.', const Color(0xFFDE8028)),
-      Triage.prioritaire => ('Priorité haute', 'Cas prioritaire : il faut un rendez-vous rapide à l’hôpital.', const Color(0xFFD9407A)),
+      Triage.benin => ('Bénin · suivi normal', 'Zone bénigne : l’IA est sûre. Le médecin confirmera quand même.', NsColors.ok),
+      Triage.doute => ('Doute → avis du médecin', 'Zone de doute : je préfère passer la main au médecin.', NsColors.doubt),
+      Triage.prioritaire => ('Priorité haute', 'Cas prioritaire : il faut un rendez-vous rapide à l’hôpital.', NsColors.alert),
     };
     await _chat.say('Calcul fait sur le téléphone, sans internet. $msg', extra: _ResultCard(p: p, title: title, color: col, micros: us));
     var sent = false;
