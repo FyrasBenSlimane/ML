@@ -276,9 +276,14 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
             width: double.infinity,
             height: 50,
             color: const Color(0xFFF59AC4),
-            onTap: () => speakNow(cleanForSpeech(_signup
-                ? 'Bienvenue sur Fulla. Écris ton prénom, ton numéro de téléphone et ton village, coche la case d’accord, puis touche Créer mon espace. Ton numéro te donne ton code Fulla, sans mot de passe.'
-                : 'Bon retour sur Fulla. Écris ton numéro de téléphone, puis touche Entrer.')),
+            // voix naturelle enregistrée (assets/audio/voice, ml/ryma/make_fulla_voice.py) ; sinon la voix du navigateur
+            onTap: () async {
+              final signup = _signup;
+              if (await playVoice(signup ? 'assets/audio/voice/login_signup.mp3' : 'assets/audio/voice/login_back.mp3')) return;
+              speakNow(cleanForSpeech(signup
+                  ? 'Bienvenue sur Fulla. Écris ton prénom, ton numéro de téléphone et ton village, coche la case d’accord, puis touche Créer mon espace. Ton numéro te donne ton code Fulla, sans mot de passe.'
+                  : 'Bon retour sur Fulla. Écris ton numéro de téléphone, puis touche Entrer.'));
+            },
             child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               Icon(Icons.volume_up_rounded),
               SizedBox(width: 8),

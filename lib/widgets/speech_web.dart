@@ -1,25 +1,57 @@
 // Version web : voix (speechSynthesis) + écoute (SpeechRecognition de Chrome), en français.
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
+import 'dart:ui_web' as ui_web;
 
 bool get _ok => globalContext.has('speechSynthesis') && globalContext.has('SpeechSynthesisUtterance');
 
+/// La meilleure voix française du navigateur : d'abord une voix « naturelle » féminine (Edge, Chrome), puis une voix
+/// féminine classique, puis n'importe quelle voix française (jamais une voix anglaise qui lirait mal le français).
 JSObject? _frenchVoice() {
   final synth = globalContext['speechSynthesis'] as JSObject;
   final voices = synth.callMethod<JSArray<JSObject>>('getVoices'.toJS).toDart;
-  JSObject? any;
+  const female = ['denise', 'vivienne', 'eloise', 'brigitte', 'coralie', 'jacqueline', 'josephine', 'yvette', 'celeste',
+      'julie', 'hortense', 'amelie', 'audrey', 'marie', 'female', 'google français'];
+  JSObject? best;
+  var bestScore = -1;
   for (final v in voices) {
     final lang = (v['lang'] as JSString?)?.toDart ?? '';
     if (!lang.toLowerCase().startsWith('fr')) continue;
-    any ??= v;
     final name = ((v['name'] as JSString?)?.toDart ?? '').toLowerCase();
-    // voix féminines courantes (Windows, Chrome, macOS)
-    if (name.contains('denise') || name.contains('julie') || name.contains('hortense') || name.contains('amelie') ||
-        name.contains('audrey') || name.contains('vivienne') || name.contains('female')) {
-      return v;
+    final score = (female.any(name.contains) ? 2 : 0) + (name.contains('natural') || name.contains('online') || name.contains('google') ? 1 : 0);
+    if (score > bestScore) {
+      best = v;
+      bestScore = score;
     }
   }
-  return any;
+  return best;
+}
+
+@JS('Audio')
+extension type _Audio._(JSObject _) implements JSObject {
+  external _Audio(String src);
+  external JSPromise<JSAny?> play();
+  external void pause();
+  external set onended(JSFunction? f);
+}
+
+_Audio? _clip;
+
+/// Joue une phrase enregistrée à l'avance (voix naturelle, même son sur tous les appareils).
+/// Renvoie false si le fichier manque ou si le navigateur refuse : on lit alors le texte avec speakNow.
+Future<bool> playVoice(String asset, {void Function()? onEnd}) async {
+  stopSpeaking();
+  try {
+    final a = _clip = _Audio(ui_web.assetManager.getAssetUrl(asset));
+    if (onEnd != null) {
+      void done(JSAny? _) => onEnd();
+      a.onended = done.toJS;
+    }
+    await a.play().toDart;
+    return true;
+  } catch (_) {
+    return false;
+  }
 }
 
 /// Lit la phrase. onBoundary donne la position (caractère) du mot en cours : sert à écrire le texte en même temps.
@@ -52,6 +84,7 @@ void speakNow(String text, {double pitch = 1.1, double rate = 1.0, void Function
 }
 
 void stopSpeaking() {
+  _clip?.pause();
   if (_ok) (globalContext['speechSynthesis'] as JSObject).callMethod('cancel'.toJS);
 }
 

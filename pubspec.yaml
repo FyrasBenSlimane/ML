@@ -38,6 +38,7 @@ dependencies:
   geolocator: ^14.1.2
   http: ^1.2.2
   google_fonts: any
+  audioplayers: ^6.8.1
 
 dev_dependencies:
   flutter_test:
@@ -63,6 +64,8 @@ flutter:
 
   assets:
     - assets/images/
+    - assets/audio/ryma/
+    - assets/ryma/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

@@ -1,0 +1,151 @@
+group,policy,rep,tp,fn,fp,tn
+under 50,A · one threshold for all,0,12,1,17,20
+under 50,B · per age group (split),0,13,0,37,0
+under 50,D · per age group (cross-conformal),0,13,0,27,10
+50 and over,A · one threshold for all,0,63,0,51,0
+50 and over,B · per age group (split),0,63,0,46,5
+50 and over,D · per age group (cross-conformal),0,63,0,42,9
+under 50,A · one threshold for all,0,15,0,23,13
+under 50,B · per age group (split),0,15,0,36,0
+under 50,D · per age group (cross-conformal),0,15,0,33,3
+50 and over,A · one threshold for all,0,60,0,52,0
+50 and over,B · per age group (split),0,58,2,42,10
+50 and over,D · per age group (cross-conformal),0,58,2,36,16
+under 50,A · one threshold for all,0,6,1,28,23
+under 50,B · per age group (split),0,7,0,51,0
+under 50,D · per age group (cross-conformal),0,7,0,51,0
+50 and over,A · one threshold for all,0,68,0,37,0
+50 and over,B · per age group (split),0,68,0,37,0
+50 and over,D · per age group (cross-conformal),0,68,0,35,2
+under 50,A · one threshold for all,0,11,6,11,29
+under 50,B · per age group (split),0,17,0,40,0
+under 50,D · per age group (cross-conformal),0,17,0,40,0
+50 and over,A · one threshold for all,0,59,0,37,10
+50 and over,B · per age group (split),0,59,0,37,10
+50 and over,D · per age group (cross-conformal),0,59,0,37,10
+under 50,A · one threshold for all,0,10,2,14,33
+under 50,B · per age group (split),0,12,0,47,0
+under 50,D · per age group (cross-conformal),0,12,0,41,6
+50 and over,A · one threshold for all,0,64,0,38,2
+50 and over,B · per age group (split),0,64,0,38,2
+50 and over,D · per age group (cross-conformal),0,63,1,34,6
+under 50,A · one threshold for all,1,12,0,23,20
+under 50,B · per age group (split),1,12,0,43,0
+under 50,D · per age group (cross-conformal),1,12,0,38,5
+50 and over,A · one threshold for all,1,64,0,45,0
+50 and over,B · per age group (split),1,61,3,28,17
+50 and over,D · per age group (cross-conformal),1,62,2,34,11
+under 50,A · one threshold for all,1,8,2,14,31
+under 50,B · per age group (split),1,10,0,45,0
+under 50,D · per age group (cross-conformal),1,10,0,39,6
+50 and over,A · one threshold for all,1,65,0,41,2
+50 and over,B · per age group (split),1,65,0,41,2
+50 and over,D · per age group (cross-conformal),1,65,0,38,5
+under 50,A · one threshold for all,1,14,0,31,5
+under 50,B · per age group (split),1,14,0,36,0
+under 50,D · per age group (cross-conformal),1,14,0,31,5
+50 and over,A · one threshold for all,1,61,0,52,0
+50 and over,B · per age group (split),1,61,0,48,4
+50 and over,D · per age group (cross-conformal),1,59,2,38,14
+under 50,A · one threshold for all,1,12,2,23,26
+under 50,B · per age group (split),1,14,0,49,0
+under 50,D · per age group (cross-conformal),1,12,2,30,19
+50 and over,A · one threshold for all,1,62,0,38,0
+50 and over,B · per age group (split),1,62,0,38,0
+50 and over,D · per age group (cross-conformal),1,62,0,29,9
+under 50,A · one threshold for all,1,11,3,7,31
+under 50,B · per age group (split),1,14,0,38,0
+under 50,D · per age group (cross-conformal),1,14,0,30,8
+50 and over,A · one threshold for all,1,62,0,44,5
+50 and over,B · per age group (split),1,62,0,44,5
+50 and over,D · per age group (cross-conformal),1,60,2,36,13
+under 50,A · one threshold for all,2,12,3,16,27
+under 50,B · per age group (split),2,15,0,43,0
+under 50,D · per age group (cross-conformal),2,15,0,36,7
+50 and over,A · one threshold for all,2,61,0,45,0
+50 and over,B · per age group (split),2,58,3,20,25
+50 and over,D · per age group (cross-conformal),2,61,0,32,13
+under 50,A · one threshold for all,2,14,0,29,11
+under 50,B · per age group (split),2,14,0,40,0
+under 50,D · per age group (cross-conformal),2,14,0,23,17
+50 and over,A · one threshold for all,2,61,0,48,0
+50 and over,B · per age group (split),2,59,2,41,7
+50 and over,D · per age group (cross-conformal),2,59,2,37,11
+under 50,A · one threshold for all,2,7,0,13,29
+under 50,B · per age group (split),2,7,0,42,0
+under 50,D · per age group (cross-conformal),2,7,0,34,8
+50 and over,A · one threshold for all,2,68,0,45,1
+50 and over,B · per age group (split),2,68,0,45,1
+50 and over,D · per age group (cross-conformal),2,67,1,39,7
+under 50,A · one threshold for all,2,15,0,29,11
+under 50,B · per age group (split),2,15,0,40,0
+under 50,D · per age group (cross-conformal),2,15,0,37,3
+50 and over,A · one threshold for all,2,61,0,47,0
+50 and over,B · per age group (split),2,59,2,21,26
+50 and over,D · per age group (cross-conformal),2,60,1,27,20
+under 50,A · one threshold for all,2,13,0,36,10
+under 50,B · per age group (split),2,13,0,46,0
+under 50,D · per age group (cross-conformal),2,13,0,38,8
+50 and over,A · one threshold for all,2,63,0,41,0
+50 and over,B · per age group (split),2,63,0,41,0
+50 and over,D · per age group (cross-conformal),2,62,1,34,7
+under 50,A · one threshold for all,3,13,0,22,22
+under 50,B · per age group (split),3,13,0,44,0
+under 50,D · per age group (cross-conformal),3,13,0,38,6
+50 and over,A · one threshold for all,3,63,0,44,0
+50 and over,B · per age group (split),3,63,0,44,0
+50 and over,D · per age group (cross-conformal),3,63,0,35,9
+under 50,A · one threshold for all,3,12,0,37,9
+under 50,B · per age group (split),3,12,0,46,0
+under 50,D · per age group (cross-conformal),3,12,0,43,3
+50 and over,A · one threshold for all,3,63,0,42,0
+50 and over,B · per age group (split),3,62,1,36,6
+50 and over,D · per age group (cross-conformal),3,62,1,28,14
+under 50,A · one threshold for all,3,12,2,7,31
+under 50,B · per age group (split),3,14,0,38,0
+under 50,D · per age group (cross-conformal),3,14,0,21,17
+50 and over,A · one threshold for all,3,61,0,47,3
+50 and over,B · per age group (split),3,61,0,47,3
+50 and over,D · per age group (cross-conformal),3,61,0,47,3
+under 50,A · one threshold for all,3,15,0,37,8
+under 50,B · per age group (split),3,15,0,45,0
+under 50,D · per age group (cross-conformal),3,15,0,37,8
+50 and over,A · one threshold for all,3,61,0,42,0
+50 and over,B · per age group (split),3,56,5,23,19
+50 and over,D · per age group (cross-conformal),3,57,4,29,13
+under 50,A · one threshold for all,3,8,2,18,20
+under 50,B · per age group (split),3,10,0,38,0
+under 50,D · per age group (cross-conformal),3,8,2,20,18
+50 and over,A · one threshold for all,3,66,0,49,0
+50 and over,B · per age group (split),3,66,0,49,0
+50 and over,D · per age group (cross-conformal),3,65,1,42,7
+under 50,A · one threshold for all,4,8,2,13,22
+under 50,B · per age group (split),4,10,0,35,0
+under 50,D · per age group (cross-conformal),4,9,1,19,16
+50 and over,A · one threshold for all,4,66,0,53,0
+50 and over,B · per age group (split),4,65,1,43,10
+50 and over,D · per age group (cross-conformal),4,65,1,38,15
+under 50,A · one threshold for all,4,9,1,29,19
+under 50,B · per age group (split),4,10,0,48,0
+under 50,D · per age group (cross-conformal),4,9,1,37,11
+50 and over,A · one threshold for all,4,65,0,40,0
+50 and over,B · per age group (split),4,65,0,32,8
+50 and over,D · per age group (cross-conformal),4,65,0,31,9
+under 50,A · one threshold for all,4,12,3,18,28
+under 50,B · per age group (split),4,15,0,46,0
+under 50,D · per age group (cross-conformal),4,15,0,38,8
+50 and over,A · one threshold for all,4,60,0,42,0
+50 and over,B · per age group (split),4,60,0,36,6
+50 and over,D · per age group (cross-conformal),4,60,0,37,5
+under 50,A · one threshold for all,4,12,0,27,10
+under 50,B · per age group (split),4,12,0,37,0
+under 50,D · per age group (cross-conformal),4,12,0,26,11
+50 and over,A · one threshold for all,4,64,0,50,0
+50 and over,B · per age group (split),4,64,0,50,0
+50 and over,D · per age group (cross-conformal),4,62,2,44,6
+under 50,A · one threshold for all,4,17,0,37,8
+under 50,B · per age group (split),4,17,0,45,0
+under 50,D · per age group (cross-conformal),4,17,0,45,0
+50 and over,A · one threshold for all,4,59,0,42,0
+50 and over,B · per age group (split),4,57,2,27,15
+50 and over,D · per age group (cross-conformal),4,58,1,29,13
