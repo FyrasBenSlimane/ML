@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'package:neuroscan/store.dart';
-
 import 'ryma_texts.dart';
 import 'ryma_texts_richa.dart';
 
@@ -12,13 +10,9 @@ enum RymaLang { fr, en, ar }
 
 final rymaLang = ValueNotifier<RymaLang>(_initialLang());
 
-/// Start in the patient's own language when Fulla knows it ("Arabe tunisien" by default), else French.
-RymaLang _initialLang() {
-  final saved = FullaStore.instance.current?.language.toLowerCase() ?? '';
-  if (saved.contains('arab')) return RymaLang.ar;
-  if (saved.contains('angl') || saved.contains('engl')) return RymaLang.en;
-  return RymaLang.fr;
-}
+/// Fulla speaks French everywhere: Pinky Promise starts in French too, so the app never jumps between languages.
+/// The language pills inside the part still switch it (and the choice then stays the same on every screen).
+RymaLang _initialLang() => RymaLang.fr;
 
 /// Every text of the part, in the 3 languages (fr, en, ar).
 const _texts = <String, (String, String, String)>{
