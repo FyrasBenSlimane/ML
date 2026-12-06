@@ -1,0 +1,16 @@
+# Richa's reading room (python richa_server.py) — tested with Python 3.12.
+# With an NVIDIA graphics card, install torch/torchvision from https://pytorch.org first (e.g. the CUDA 12.4 build)
+# for ~1 s per reading; without one, the default CPU build below works too (~10 s per reading).
+torch>=2.4
+torchvision>=0.19
+opencv-python>=4.9
+numpy>=1.26
+pandas>=2.1
+# only to retrain or rebuild the notebooks:
+scikit-learn>=1.4
+scipy>=1.11
+matplotlib>=3.8
+requests>=2.31
+nbformat>=5.9
+nbconvert>=7.16
+ipykernel>=6.29
