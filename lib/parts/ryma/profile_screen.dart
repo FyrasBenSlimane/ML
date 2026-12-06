@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 
+import 'court_screen.dart';
 import 'friends_screen.dart';
 import 'garden_visit_screen.dart';
+import 'gates_screen.dart';
 import 'onboarding.dart' show DayGrid;
 import 'ryma_i18n.dart';
 import 'ryma_music.dart';
+import 'ryma_session.dart';
 import 'ryma_social.dart';
 import 'ryma_state.dart';
 import 'ryma_ui.dart';
@@ -218,12 +221,39 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                 ),
-                // TODO(integration): call switchSession(context) from lib/session.dart; in the sandbox, back to the landing
+                // Ryma's own class presentation (not part of the patient's garden): the paper on trial, the six points
+                _SettingRow(
+                  icon: Icons.school_rounded,
+                  color: RymaColors.lilac,
+                  title: context.tr('presentation'),
+                  onTap: () => showModalBottomSheet<void>(
+                    context: context,
+                    backgroundColor: Colors.white,
+                    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+                    builder: (_) => RymaLocalized(
+                      builder: (context) => SafeArea(
+                        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          const SizedBox(height: 8),
+                          for (final (emoji, key, page) in [('⚖️', 'spotCourt', () => const CourtScreen()), ('🗝️', 'spotGates', () => const GatesScreen())])
+                            ListTile(
+                              leading: Text(emoji, style: const TextStyle(fontSize: 24)),
+                              title: Text(context.tr(key), style: RymaText.headline.copyWith(fontSize: 15)),
+                              onTap: () {
+                                Navigator.of(context).pop();
+                                Navigator.of(context).push(softRoute(page()));
+                              },
+                            ),
+                          const SizedBox(height: 8),
+                        ]),
+                      ),
+                    ),
+                  ),
+                ),
                 _SettingRow(
                   icon: Icons.logout_rounded,
                   color: RymaColors.peach,
                   title: context.tr('logout'),
-                  onTap: () => Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst),
+                  onTap: () => RymaHost.logout(context),
                 ),
               ]),
             ),

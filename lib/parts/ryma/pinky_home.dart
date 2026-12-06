@@ -7,6 +7,7 @@ import 'check_screen.dart';
 import 'friends_screen.dart';
 import 'garden_screen.dart';
 import 'mammo_screen.dart';
+import 'onboarding.dart';
 import 'profile_screen.dart';
 import 'promise_screen.dart';
 import 'result_screen.dart';
@@ -22,6 +23,14 @@ import 'ryma_widgets.dart';
 /// RYMA'S PART — the patient's home after landing: four tabs (Home · Check · Friends · Me) under a floating
 /// frosted tab bar. Home = a greeting, the 🔥 hero (streak ring + a meadow with one flower per month), this month's
 /// self-check, the friends' goal, shortcuts, and Richa's tip. Never a number about her health.
+/// Entry of Ryma's part from Fulla's planet « Pinky Promise »: Richa's welcome the first time, then the home.
+class PinkyPromise extends StatelessWidget {
+  const PinkyPromise({super.key});
+
+  @override
+  Widget build(BuildContext context) => PinkyPromiseStore.instance.onboarded ? const PinkyHome() : const PinkyOnboarding();
+}
+
 class PinkyHome extends StatefulWidget {
   const PinkyHome({super.key, this.tab = 0});
   final int tab;
@@ -33,12 +42,6 @@ class PinkyHome extends StatefulWidget {
 class _PinkyHomeState extends State<PinkyHome> {
   late int _tab = widget.tab;
 
-  @override
-  void dispose() {
-    RymaMusic.stop();
-    super.dispose();
-  }
-
   void _go(int t) {
     if (t == _tab) return;
     RymaSfx.pop();
@@ -49,19 +52,21 @@ class _PinkyHomeState extends State<PinkyHome> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: RymaBackground(
-        child: RymaLocalized(
-          builder: (context) => Stack(children: [
-            Positioned.fill(
-              child: IndexedStack(index: _tab, children: [
-                _HomeTab(onTab: _go),
-                const CheckScreen(embedded: true),
-                const FriendsScreen(embedded: true),
-                const ProfileScreen(embedded: true),
-              ]),
-            ),
-            Positioned(left: 0, right: 0, bottom: 0, child: SafeArea(top: false, child: _NavBar(tab: _tab, onTap: _go))),
-          ]),
+      body: RymaMusicScope(
+        child: RymaBackground(
+          child: RymaLocalized(
+            builder: (context) => Stack(children: [
+              Positioned.fill(
+                child: IndexedStack(index: _tab, children: [
+                  _HomeTab(onTab: _go),
+                  const CheckScreen(embedded: true),
+                  const FriendsScreen(embedded: true),
+                  const ProfileScreen(embedded: true),
+                ]),
+              ),
+              Positioned(left: 0, right: 0, bottom: 0, child: SafeArea(top: false, child: _NavBar(tab: _tab, onTap: _go))),
+            ]),
+          ),
         ),
       ),
     );
@@ -195,6 +200,11 @@ class _Header extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 6),
       child: Row(children: [
+        // back to Fulla's planets (or the sandbox landing)
+        if (Navigator.of(context).canPop()) ...[
+          GlassButton(tooltip: context.tr('back'), icon: Icons.arrow_back_rounded, onTap: () => Navigator.of(context).maybePop()),
+          const SizedBox(width: 12),
+        ],
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(hello, style: RymaText.caption.copyWith(fontSize: 14)),

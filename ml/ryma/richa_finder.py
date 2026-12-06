@@ -89,8 +89,9 @@ class Finder(nn.Module):
 
     def __init__(self, pretrained=True):
         super().__init__()
+        # not pretrained = about to load our own weights: no ImageNet download at all (works offline / in the cloud)
         self.net = seg.deeplabv3_mobilenet_v3_large(weights=seg.DeepLabV3_MobileNet_V3_Large_Weights.DEFAULT if pretrained else None,
-                                                    aux_loss=None)
+                                                    weights_backbone=None, aux_loss=None)
         self.net.aux_classifier = None
         self.net.classifier[4] = nn.Conv2d(256, 1, 1)
 

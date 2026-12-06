@@ -13,6 +13,7 @@ import 'package:neuroscan/widgets/day_header.dart';
 import 'package:neuroscan/parts/emna/risk_model.dart';
 import 'package:neuroscan/parts/emna/xai.dart';
 import 'package:neuroscan/parts/emna/fulla_model.dart';
+import 'package:neuroscan/parts/ryma/doctor_panel.dart';
 
 /// Un cas envoyé par la caravane (données de démonstration).
 class _Case {
@@ -134,14 +135,16 @@ class _DoctorScreenState extends State<DoctorScreen> {
     (Icons.compare_rounded, 'Double lecture'),
     (Icons.light_mode_rounded, 'Table lumineuse'),
     (Icons.local_shipping_rounded, 'Caravane'),
+    (Icons.favorite_rounded, 'Pinky Promise'),
   ];
-  static const _menuColors = [Color(0xFF9678DC), Color(0xFFF096BE), Color(0xFF6EC8AA), NsColors.pink, Color(0xFF3C82D2), Color(0xFFFFC94D), Color(0xFFFFB46E)];
+  static const _menuColors = [Color(0xFF9678DC), Color(0xFFF096BE), Color(0xFF6EC8AA), NsColors.pink, Color(0xFF3C82D2), Color(0xFFFFC94D), Color(0xFFFFB46E), Color(0xFFEC5F9F)];
 
   /// Contenu selon l'onglet : chaque partie a son propre module.
   Widget _page(bool wide) => switch (_menu) {
         3 => CarePlanPanel(key: const ValueKey('fatma'), wide: wide),   // partie de Fatma
         4 => DoubleLecturePanel(key: const ValueKey('faycal'), wide: wide), // partie de Fayçal (double lecture ciblée + hérédité)
         5 || 6 => DoctorCaravane(key: const ValueKey('caravane'), wide: wide), // partie d'Emna (lames lumineuses + labo)
+        7 => PinkyDoctorSpace(key: const ValueKey('ryma'), wide: wide), // partie de Ryma (Pinky Promise + salle de lecture de Richa)
         _ => KeyedSubtree(key: const ValueKey('emna'), child: _content(wide: wide)), // partie d'Emna (cas reçus, rendez-vous)
       };
 
@@ -233,8 +236,7 @@ class _DoctorScreenState extends State<DoctorScreen> {
       child: Row(children: [
         Image.asset('assets/images/logo.png', width: 36),
         const SizedBox(width: 8),
-        const Text('Fulla · médecin', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFFFFB3D4))),
-        const Spacer(),
+        const Expanded(child: Text('Fulla · médecin', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFFFFB3D4)))),
         IconButton(
           tooltip: 'Plan de soin',
           onPressed: () => setState(() => _menu = _menu == 3 ? 6 : 3),
@@ -249,6 +251,11 @@ class _DoctorScreenState extends State<DoctorScreen> {
           tooltip: 'Double lecture (Fayçal)',
           onPressed: () => setState(() => _menu = _menu == 4 ? 6 : 4),
           icon: const Icon(Icons.biotech_rounded, color: Color(0xFFFFB3D4)),
+        ),
+        IconButton(
+          tooltip: 'Pinky Promise (Ryma)',
+          onPressed: () => setState(() => _menu = _menu == 7 ? 6 : 7),
+          icon: const Icon(Icons.favorite_rounded, color: Color(0xFFFFB3D4)),
         ),
         IconButton(
           tooltip: 'Changer de session',

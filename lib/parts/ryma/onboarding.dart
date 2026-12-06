@@ -46,7 +46,8 @@ class _PinkyOnboardingState extends State<PinkyOnboarding> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return RymaMusicScope(
+        child: Scaffold(
       backgroundColor: Colors.transparent,
       body: RymaBackground(
         child: SafeArea(
@@ -90,7 +91,7 @@ class _PinkyOnboardingState extends State<PinkyOnboarding> {
           ),
         ),
       ),
-    );
+    ));
   }
 
   Widget _step(String title, String body, Widget art, {Widget? extra}) => SingleChildScrollView(

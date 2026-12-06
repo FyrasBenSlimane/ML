@@ -9,10 +9,11 @@ GET  /samples → a few mammograms of the CBIS-DDSM TEST set (never trained on),
 GET  /health  → {"ok": true, "config": …}
 
 Usage (from ml/ryma):  python richa_server.py [config]     (default: the best configuration, see BEST)
-Only listens on 127.0.0.1. For research and teaching: Richa pre-reads for a doctor, she never diagnoses.
+Listens on 127.0.0.1:8766 (env RICHA_HOST / PORT change it: the cloud copy uses 0.0.0.0:7860). For research and teaching: Richa pre-reads for a doctor, she never diagnoses.
 """
 import base64
 import json
+import os
 import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -25,7 +26,8 @@ import richa_finder as rf
 import richa_pipeline as rp
 from richa_eyes import DEV, SEEDS, load
 
-PORT = 8766
+HOST = os.environ.get('RICHA_HOST', '127.0.0.1')
+PORT = int(os.environ.get('PORT', 8766))
 BEST = sys.argv[1] if len(sys.argv) > 1 else 'v2_b3'               # chosen on validation (notebook, section 10)
 EYES = [load('concepts', s, BEST) for s in SEEDS]
 FINDER = rf.load()
@@ -96,7 +98,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_GET(self):
-        if self.path == '/health':
+        if self.path in ('/', '/health'):
             return self._send(200, {'ok': True, 'config': BEST})
         if self.path == '/samples':
             return self._send(200, {'samples': [{'id': p.stem, 'image': base64.b64encode(p.read_bytes()).decode()} for p in sorted(DEMO.glob('*.jpg'))]})
@@ -118,5 +120,5 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == '__main__':
-    print(f"🧚 Richa's reading room · http://127.0.0.1:{PORT} · eyes {BEST} · {DEV}", flush=True)
-    ThreadingHTTPServer(('127.0.0.1', PORT), Handler).serve_forever()
+    print(f"🧚 Richa's reading room · http://{HOST}:{PORT} · eyes {BEST} · {DEV}", flush=True)
+    ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()

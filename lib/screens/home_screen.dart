@@ -9,6 +9,7 @@ import 'soin_screen.dart';
 import '../widgets/fx3d.dart';
 import 'bientot_screen.dart';
 import 'package:neuroscan/parts/faycal/famille_screen.dart';
+import 'package:neuroscan/parts/ryma/pinky_home.dart';
 import 'package:neuroscan/theme.dart';
 
 /// Espace patiente : 6 planètes de même taille, une par membre du groupe (Emna, Fatma, Fayçal, Ryma, Naj, Fyras).
@@ -105,8 +106,8 @@ class HomeScreen extends StatelessWidget {
               ),
               FloatingPlanet(
                 image: 'assets/images/planet_corail.png', size: size, glow: const Color(0xFFFF8F6B), spinSeconds: 22, floatPhase: 1,
-                label: 'Planète Corail', sublabel: 'Ryma · bientôt',
-                onTap: () => _open(context, const BientotScreen(planet: 'Planète Corail', image: 'assets/images/planet_corail.png', member: 'Ryma', color: Color(0xFFE2603F))),
+                label: 'Planète Corail', sublabel: 'Ryma · Pinky Promise',
+                onTap: () => _open(context, const PinkyPromise()), // partie de Ryma
               ),
               FloatingPlanet(
                 image: 'assets/images/planet_bleue.png', size: size, glow: const Color(0xFF7FA6F0), spinSeconds: 34, floatPhase: 3,

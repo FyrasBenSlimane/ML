@@ -9,6 +9,7 @@ import 'pinky_explain.dart';
 import 'richa_reader.dart';
 import 'ryma_i18n.dart';
 import 'ryma_model.dart';
+import 'ryma_session.dart';
 import 'ryma_state.dart';
 
 /// RYMA'S PART — doctor panel « Pinky Promise · biopsie ou suivi ? » (flat 2D style of the doctor space).
@@ -327,21 +328,68 @@ class _RiskPainter extends CustomPainter {
   bool shouldRepaint(covariant _RiskPainter old) => old.p != p || old.green != green || old.red != red;
 }
 
-/// Log out of the doctor space.
-/// TODO(integration): call switchSession(context) from lib/session.dart; in the sandbox, back to the landing.
+/// Log out of the doctor space (Fulla: the team's session switch; sandbox: back to the landing).
 class PinkyLogoutButton extends StatelessWidget {
-  const PinkyLogoutButton({super.key});
+  const PinkyLogoutButton({super.key, this.compact = false});
+
+  /// Icon only (phones).
+  final bool compact;
 
   @override
-  Widget build(BuildContext context) => TextButton.icon(
+  Widget build(BuildContext context) => compact
+      ? IconButton(
+          tooltip: context.tr('logout'),
+          onPressed: () => RymaHost.logout(context),
+          icon: const Icon(Icons.logout_rounded, color: kPrune),
+        )
+      : TextButton.icon(
         style: TextButton.styleFrom(foregroundColor: kPrune),
-        onPressed: () => Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst),
+        onPressed: () => RymaHost.logout(context),
         icon: const Icon(Icons.logout_rounded, size: 20),
         label: Text(context.tr('logout')),
       );
 }
 
-/// Sandbox page: the panel under the doctor space's day header (the integration into doctor_screen.dart comes later).
+/// Ryma's tab in Fulla's doctor space (doctor_screen.dart menu « Pinky Promise »): Richa's reading room button,
+/// the language pills and the panel. [logout] adds a log-out button (the sandbox page; Fulla has its own).
+class PinkyDoctorSpace extends StatelessWidget {
+  const PinkyDoctorSpace({super.key, required this.wide, this.logout = false});
+  final bool wide;
+  final bool logout;
+
+  @override
+  Widget build(BuildContext context) {
+    return RymaLocalized(
+      builder: (context) => Column(children: [
+        // Richa's reading room (mammograms sent by patients) + language pills
+        Padding(
+          padding: const EdgeInsetsDirectional.only(top: 10, start: 16, end: 16),
+          child: Row(children: [
+            Flexible(
+                child: ListenableBuilder(
+                  listenable: PinkyPromiseStore.instance,
+                  builder: (context, _) {
+                    final waiting = PinkyPromiseStore.instance.mammograms.where((m) => m.decision == null).length;
+                    return FilledButton.icon(
+                      style: FilledButton.styleFrom(backgroundColor: kPrune),
+                      onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RichaReaderPage())),
+                      icon: const Text('🧚'),
+                      label: Text('${context.tr('readingRoom')}${waiting > 0 ? ' · $waiting' : ''}', overflow: TextOverflow.ellipsis),
+                    );
+                  },
+                )),
+                const Spacer(),
+                const LangSwitcher(dark: true),
+                if (logout) ...[const SizedBox(width: 8), const PinkyLogoutButton()],
+              ]),
+            ),
+            Expanded(child: PinkyDoctorPanel(wide: wide)),
+          ]),
+    );
+  }
+}
+
+/// Sandbox page: Ryma's doctor tab under the doctor space's day header, with a log-out button.
 class PinkyDoctorPage extends StatelessWidget {
   const PinkyDoctorPage({super.key});
 
@@ -362,29 +410,7 @@ class PinkyDoctorPage extends StatelessWidget {
                 icon: const Icon(Icons.arrow_back_rounded, color: NsColors.ink),
               ),
             ),
-            // Richa's reading room (mammograms sent by patients) + language pills under the header
-            Padding(
-              padding: const EdgeInsetsDirectional.only(top: 10, start: 16, end: 16),
-              child: Row(children: [
-                ListenableBuilder(
-                  listenable: PinkyPromiseStore.instance,
-                  builder: (context, _) {
-                    final waiting = PinkyPromiseStore.instance.mammograms.where((m) => m.decision == null).length;
-                    return FilledButton.icon(
-                      style: FilledButton.styleFrom(backgroundColor: kPrune),
-                      onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RichaReaderPage())),
-                      icon: const Text('🧚'),
-                      label: Text('${context.tr('readingRoom')}${waiting > 0 ? ' · $waiting' : ''}'),
-                    );
-                  },
-                ),
-                const Spacer(),
-                const LangSwitcher(dark: true),
-                const SizedBox(width: 8),
-                const PinkyLogoutButton(),
-              ]),
-            ),
-            Expanded(child: PinkyDoctorPanel(wide: box.maxWidth > 900)),
+            Expanded(child: PinkyDoctorSpace(wide: box.maxWidth > 900, logout: true)),
           ]),
         ),
       ),

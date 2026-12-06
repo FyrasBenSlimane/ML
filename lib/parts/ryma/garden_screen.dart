@@ -67,7 +67,6 @@ class _PinkyGardenState extends State<PinkyGarden> with SingleTickerProviderStat
   @override
   void dispose() {
     _clock.dispose();
-    RymaMusic.stop();
     super.dispose();
   }
 
