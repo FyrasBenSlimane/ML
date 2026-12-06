@@ -32,6 +32,23 @@ try {
     out(['ok' => false, 'error' => 'Base injoignable : lance MySQL dans XAMPP et importe fulla.sql'], 500);
 }
 
+/** Mise à jour automatique d'une base d'avant décembre 2026 (= maj_auth.sql) : personne n'a rien à importer.
+ *  Une petite vérification par appel ; les colonnes ne sont ajoutées qu'une fois. MariaDB et MySQL. */
+function ensure_schema(PDO $db): void {
+    $has = fn(string $table, string $col) => (bool)$db->query("SHOW COLUMNS FROM `$table` LIKE '$col'")->fetch();
+    if (!$has('patients', 'pin_hash')) {
+        $db->query('ALTER TABLE patients ADD COLUMN pin_hash VARCHAR(255) NULL, ADD COLUMN pin_fails INT NOT NULL DEFAULT 0, ADD COLUMN pin_locked_until DATETIME NULL');
+    }
+    if (!$has('users', 'service')) {
+        $db->query("ALTER TABLE users ADD COLUMN service VARCHAR(120) NOT NULL DEFAULT ''");
+    }
+}
+try {
+    ensure_schema($db);
+} catch (Throwable $e) {
+    out(['ok' => false, 'error' => 'Base Fulla incomplète : importe backend/fulla.sql dans phpMyAdmin'], 500);
+}
+
 /** Dossier complet d'une patiente (les 3 parties). */
 function patient_full(PDO $db, string $uid): ?array {
     $st = $db->prepare('SELECT * FROM patients WHERE uid = ?'); $st->execute([$uid]);
