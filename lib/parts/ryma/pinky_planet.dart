@@ -23,7 +23,7 @@ class PinkyPlanet extends StatefulWidget {
 class _PinkyPlanetState extends State<PinkyPlanet> with SingleTickerProviderStateMixin {
   static const _loop = 240.0; // seconds before the clock loops back to zero
   late final AnimationController _clock = AnimationController(vsync: this, duration: const Duration(seconds: 240));
-  final _scene = _Scene(15); // 15 = Quinze, the mascot
+  final _scene = _Scene(15); // 15 = the paper's 15 neurons
 
   @override
   void didChangeDependencies() {

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:neuroscan/store.dart';
 
 import 'ryma_texts.dart';
+import 'ryma_texts_richa.dart';
 
 /// RYMA'S PART — French / English / Arabic for every Pinky Promise screen.
 /// One shared notifier: tapping a language pill re-translates everything at once,
@@ -29,13 +30,14 @@ const _texts = <String, (String, String, String)>{
   'garden': ('Jardin Pinky Promise', 'Pinky Promise Garden', 'حديقة وعد الخنصر'),
   'back': ('Retour', 'Back', 'رجوع'),
   'music': ('Berceuse', 'Lullaby', 'تهويدة'),
-  // Quinze's welcome
-  'q1': ('Coucou ! Je suis Quinze, ton petit neurone 🎀', 'Hi! I’m Quinze, your little neuron 🎀', 'مرحبًا! أنا كانز، خليّتك العصبية الصغيرة 🎀'),
-  'q2': ('Ici, on se fait une promesse : pas d’aiguille sans raison.', 'Here we make a promise: no needle without a reason.',
-      'هنا نَعِدُ بعضنا: لا إبرة بلا سبب.'),
-  'q3': ('Touche les lanternes pour explorer le jardin ✨', 'Tap the lanterns to explore the garden ✨', 'المسي الفوانيس لتستكشفي الحديقة ✨'),
-  'q4': ('Une petite berceuse ? Touche la note de musique 🎵', 'A little lullaby? Tap the music note 🎵',
-      'هل تريدين تهويدة صغيرة؟ المسي النوتة الموسيقية 🎵'),
+  // Richa's welcome
+  'q1': ('Coucou ! Je suis Richa, la fée de ton jardin ✨', 'Hi! I’m Richa, your garden fairy ✨', 'مرحبًا! أنا ريشة، جنّية حديقتك ✨'),
+  'q2': ('Chaque mois, un petit auto-examen fait fleurir ta fleur 🌸', 'Every month, a little self-check makes your flower bloom 🌸',
+      'كل شهر، فحص ذاتي صغير يجعل زهرتكِ تتفتّح 🌸'),
+  'q3': ('Tes amies font fleurir les leurs. Gardons notre flamme ensemble 🔥', 'Your friends grow theirs too. Let’s keep our flame together 🔥',
+      'صديقاتكِ يُزهرن أزهارهنّ أيضًا. لنحافظ على شعلتنا معًا 🔥'),
+  'q4': ('Touche une lanterne pour explorer. Une berceuse ? La note de musique 🎵', 'Tap a lantern to explore. A lullaby? The music note 🎵',
+      'المسي فانوسًا لتستكشفي. تهويدة؟ النوتة الموسيقية 🎵'),
   'q5': ('Et souviens-toi : c’est toujours ton médecin qui décide 💗', 'And remember: your doctor always decides 💗',
       'وتذكّري: طبيبك هو من يقرّر دائمًا 💗'),
   'tapMe': ('touche-moi pour continuer', 'tap me to continue', 'المسيني للمتابعة'),
@@ -76,7 +78,7 @@ extension RymaTr on BuildContext {
   /// Translation of [key] in the current language (and rebuilds this widget when it changes).
   String tr(String key) {
     final lang = dependOnInheritedWidgetOfExactType<_LangScope>()?.notifier?.value ?? rymaLang.value;
-    final t = _texts[key] ?? stage6Texts[key];
+    final t = _texts[key] ?? stage6Texts[key] ?? richaTexts[key];
     if (t == null) return key;
     return switch (lang) { RymaLang.fr => t.$1, RymaLang.en => t.$2, RymaLang.ar => t.$3 };
   }

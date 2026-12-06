@@ -1,71 +1,69 @@
 import 'package:flutter/material.dart';
 
-import 'package:neuroscan/theme.dart';
-import 'package:neuroscan/widgets/fx3d.dart' show Aurora;
-
-import 'quinze.dart';
+import 'richa.dart';
 import 'ryma_i18n.dart';
 import 'ryma_music.dart';
+import 'ryma_ui.dart';
 
-/// RYMA'S PART — shared pieces of the Pinky Promise pages (patient side):
-/// top bar, frosted glass buttons, soft cards, Quinze's little speech, and the page frame.
+/// RYMA'S PART — shared pieces of the Pinky Promise pages (patient side), built on the design system (ryma_ui.dart):
+/// the page frame, its top bar, buttons, cards, Richa's little speech and the soft page transition.
 
-/// A patient page: pastel aurora background (Fulla's shared kit), top bar, scrollable body, centred column.
+/// A patient page: drifting pastel background, top bar, scrollable centred column.
+/// [embedded] = shown inside a tab of the home (no back button, a large title instead).
 class PinkyPage extends StatelessWidget {
-  const PinkyPage({super.key, required this.titleKey, required this.builder, this.maxWidth = 720});
+  const PinkyPage({super.key, required this.titleKey, required this.builder, this.maxWidth = 680, this.embedded = false, this.trailing});
   final String titleKey;
   final WidgetBuilder builder;
   final double maxWidth;
+  final bool embedded;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Aurora(
-        child: SafeArea(
-          child: RymaLocalized(
-            builder: (context) => Column(children: [
-              PinkyTopBar(title: context.tr(titleKey)),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
-                  child: Center(child: ConstrainedBox(constraints: BoxConstraints(maxWidth: maxWidth), child: Builder(builder: builder))),
-                ),
-              ),
-            ]),
+    final body = RymaLocalized(
+      builder: (context) => Column(children: [
+        PinkyTopBar(title: context.tr(titleKey), back: !embedded, trailing: trailing),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(16, 4, 16, embedded ? 120 : 40),
+            child: Center(child: ConstrainedBox(constraints: BoxConstraints(maxWidth: maxWidth), child: Builder(builder: builder))),
           ),
         ),
-      ),
+      ]),
     );
+    if (embedded) return SafeArea(bottom: false, child: body);
+    return Scaffold(backgroundColor: Colors.transparent, body: RymaBackground(child: SafeArea(child: body)));
   }
 }
 
-/// Back button · title · music · language pills.
+/// [back] · title · (trailing) · music · language.
 class PinkyTopBar extends StatelessWidget {
-  const PinkyTopBar({super.key, required this.title});
+  const PinkyTopBar({super.key, required this.title, this.back = true, this.trailing});
   final String title;
+  final bool back;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
-    final narrow = MediaQuery.sizeOf(context).width < 520;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: EdgeInsets.fromLTRB(back ? 10 : 20, 10, 12, 6),
       child: Row(children: [
-        GlassButton(
-          tooltip: context.tr('back'),
-          icon: Directionality.of(context) == TextDirection.rtl ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded,
-          onTap: () => Navigator.of(context).maybePop(),
-        ),
-        const SizedBox(width: 10),
+        if (back) ...[
+          GlassButton(
+            tooltip: context.tr('back'),
+            icon: Directionality.of(context) == TextDirection.rtl ? Icons.arrow_forward_ios_rounded : Icons.arrow_back_ios_new_rounded,
+            onTap: () => Navigator.of(context).maybePop(),
+          ),
+          const SizedBox(width: 12),
+        ],
         Expanded(
-          child: narrow
-              ? const SizedBox()
-              : Text(title,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: NsColors.ink, shadows: [
-                    Shadow(color: Colors.white, blurRadius: 12),
-                  ])),
+          child: Semantics(
+            header: true,
+            child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: back ? RymaText.title : RymaText.display),
+          ),
         ),
-        if (RymaMusic.supported)
+        if (trailing != null) ...[trailing!, const SizedBox(width: 8)],
+        if (RymaMusic.supported) ...[
           ValueListenableBuilder<bool>(
             valueListenable: RymaMusic.playing,
             builder: (context, on, _) => GlassButton(
@@ -75,13 +73,15 @@ class PinkyTopBar extends StatelessWidget {
               onTap: RymaMusic.toggle,
             ),
           ),
-        const SizedBox(width: 8),
-        const LangSwitcher(dark: true),
+          const SizedBox(width: 8),
+        ],
+        const LangButton(),
       ]),
     );
   }
 }
 
+/// A round frosted icon button.
 class GlassButton extends StatelessWidget {
   const GlassButton({super.key, required this.icon, required this.onTap, required this.tooltip, this.glow = false});
   final IconData icon;
@@ -96,19 +96,16 @@ class GlassButton extends StatelessWidget {
       child: Semantics(
         button: true,
         label: tooltip,
-        child: GestureDetector(
-          onTap: onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 300),
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.white.withValues(alpha: 0.55),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.9), width: 1.5),
-              boxShadow: [BoxShadow(color: const Color(0xFFFF8FC2).withValues(alpha: glow ? 0.8 : 0.3), blurRadius: glow ? 18 : 8)],
-            ),
-            child: Icon(icon, color: NsColors.pink),
+        excludeSemantics: true,
+        child: Material(
+          color: Colors.white.withValues(alpha: 0.8),
+          shape: CircleBorder(side: BorderSide(color: glow ? RymaColors.rose.withValues(alpha: 0.5) : Colors.white)),
+          shadowColor: RymaColors.rose.withValues(alpha: 0.3),
+          elevation: glow ? 6 : 1.5,
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: SizedBox.square(dimension: 42, child: Icon(icon, size: 19, color: glow ? RymaColors.rose : RymaColors.ink)),
           ),
         ),
       ),
@@ -116,7 +113,47 @@ class GlassButton extends StatelessWidget {
   }
 }
 
-/// A soft frosted card for the patient pages.
+/// The language as a compact globe button with a menu (FR · EN · عربي).
+class LangButton extends StatelessWidget {
+  const LangButton({super.key});
+
+  static const _labels = {RymaLang.fr: 'Français', RymaLang.en: 'English', RymaLang.ar: 'العربية'};
+  static const _short = {RymaLang.fr: 'FR', RymaLang.en: 'EN', RymaLang.ar: 'ع'};
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<RymaLang>(
+      valueListenable: rymaLang,
+      builder: (context, lang, _) => PopupMenuButton<RymaLang>(
+        tooltip: context.tr('language'),
+        initialValue: lang,
+        onSelected: (l) => rymaLang.value = l,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        itemBuilder: (_) => [
+          for (final l in RymaLang.values)
+            PopupMenuItem(value: l, child: Row(children: [Text(_labels[l]!), if (l == lang) ...[const Spacer(), const Icon(Icons.check_rounded, size: 18, color: RymaColors.rose)]])),
+        ],
+        child: Container(
+          height: 42,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.8),
+            borderRadius: BorderRadius.circular(21),
+            border: Border.all(color: Colors.white),
+            boxShadow: [BoxShadow(color: RymaColors.rose.withValues(alpha: 0.12), blurRadius: 6, offset: const Offset(0, 2))],
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.language_rounded, size: 18, color: RymaColors.ink),
+            const SizedBox(width: 6),
+            Text(_short[lang]!, style: const TextStyle(fontWeight: FontWeight.w800, color: RymaColors.ink)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// A soft card (kept for the older pages; same look as GlassCard).
 class SoftCard extends StatelessWidget {
   const SoftCard({super.key, required this.child, this.padding = const EdgeInsets.all(18), this.tint = Colors.white});
   final Widget child;
@@ -124,44 +161,34 @@ class SoftCard extends StatelessWidget {
   final Color tint;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: padding,
-      decoration: BoxDecoration(
-        color: tint.withValues(alpha: 0.86),
-        borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: Colors.white, width: 1.5),
-        boxShadow: [BoxShadow(color: const Color(0xFFE2457F).withValues(alpha: 0.12), blurRadius: 22, offset: const Offset(0, 8))],
-      ),
-      child: child,
-    );
-  }
+  Widget build(BuildContext context) =>
+      SizedBox(width: double.infinity, child: GlassCard(padding: padding, color: tint == Colors.white ? null : tint.withValues(alpha: 0.9), child: child));
 }
 
-/// Quinze with a little speech bubble beside her.
-class QuinzeSays extends StatelessWidget {
-  const QuinzeSays({super.key, required this.text, this.size = 84});
+/// Richa with a little speech bubble beside her.
+class RichaSays extends StatelessWidget {
+  const RichaSays({super.key, required this.text, this.size = 92});
   final String text;
   final double size;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-        Quinze(size: size),
-        const SizedBox(width: 6),
+        Richa(size: size),
+        const SizedBox(width: 4),
         Expanded(
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.92),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: const Color(0xFFFFC4DC), width: 1.5),
+              borderRadius: const BorderRadiusDirectional.only(
+                topStart: Radius.circular(6), topEnd: Radius.circular(20), bottomEnd: Radius.circular(20), bottomStart: Radius.circular(20),
+              ).resolve(Directionality.of(context)),
+              boxShadow: [BoxShadow(color: const Color(0xFF8A4FB0).withValues(alpha: 0.08), blurRadius: 20, offset: const Offset(0, 8))],
             ),
-            child: Text(text, style: const TextStyle(fontSize: 14.5, height: 1.35, color: NsColors.ink, fontWeight: FontWeight.w600)),
+            child: Text(text, style: RymaText.body.copyWith(fontWeight: FontWeight.w600)),
           ),
         ),
       ]),
@@ -177,16 +204,20 @@ class SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 10),
-        child: Text(text, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: NsColors.ink)),
+        child: Semantics(header: true, child: Text(text, style: RymaText.headline)),
       );
 }
 
-/// A soft fade route between the pages of the garden.
+/// A soft fade-and-rise route between the pages.
 Route<void> softRoute(Widget page) => PageRouteBuilder<void>(
-      transitionDuration: const Duration(milliseconds: 450),
+      transitionDuration: const Duration(milliseconds: 380),
+      reverseTransitionDuration: const Duration(milliseconds: 260),
       pageBuilder: (_, _, _) => page,
-      transitionsBuilder: (_, a, _, child) => FadeTransition(
-        opacity: a,
-        child: ScaleTransition(scale: Tween(begin: 0.97, end: 1.0).animate(CurvedAnimation(parent: a, curve: Curves.easeOut)), child: child),
-      ),
+      transitionsBuilder: (_, a, _, child) {
+        final c = CurvedAnimation(parent: a, curve: Curves.easeOutCubic);
+        return FadeTransition(
+          opacity: c,
+          child: SlideTransition(position: Tween(begin: const Offset(0, 0.03), end: Offset.zero).animate(c), child: child),
+        );
+      },
     );

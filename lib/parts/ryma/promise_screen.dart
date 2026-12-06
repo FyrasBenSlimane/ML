@@ -6,13 +6,15 @@ import 'package:flutter/material.dart';
 import 'package:neuroscan/theme.dart';
 import 'package:neuroscan/widgets/fx3d.dart' show celebrate;
 
+import 'friends_screen.dart';
 import 'ryma_fx.dart';
 import 'ryma_i18n.dart';
+import 'ryma_social.dart';
 import 'ryma_state.dart';
 import 'ryma_widgets.dart';
 
 /// RYMA'S PART — « Ma promesse »: the pinky-promise ritual, my little promises, and my friends' garden
-/// (a shared streak that blooms only when everyone keeps her promise; gentle hellos, never shaming).
+/// (the friends' garden itself lives in friends_screen.dart).
 class PromiseScreen extends StatelessWidget {
   const PromiseScreen({super.key});
 
@@ -25,7 +27,7 @@ class PromiseScreen extends StatelessWidget {
         builder: (context, _) {
           final s = PinkyPromiseStore.instance;
           return Column(children: [
-            QuinzeSays(text: context.tr('promiseIntro')),
+            RichaSays(text: context.tr('promiseIntro')),
             SoftCard(child: _PinkyRitual(done: s.promised)),
             SoftCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -34,7 +36,28 @@ class PromiseScreen extends StatelessWidget {
                   _PromiseRow(text: context.tr('p${i + 1}'), on: s.promises.contains(i), onTap: () => s.togglePromise(i)),
               ]),
             ),
-            SoftCard(child: _FriendsGarden(store: s)),
+            SoftCard(
+              padding: EdgeInsets.zero,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(26),
+                onTap: () => Navigator.of(context).push(softRoute(const FriendsScreen())),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(children: [
+                    const Text('🌷', style: TextStyle(fontSize: 28)),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(context.tr('circle'), style: const TextStyle(fontWeight: FontWeight.w900, color: NsColors.ink, fontSize: 16)),
+                        Text(context.tr('circleHint'), style: const TextStyle(color: NsColors.sub, height: 1.3)),
+                      ]),
+                    ),
+                    const SizedBox(width: 8),
+                    StreakBadge(n: s.myStreak, atRisk: !s.keptThisMonth),
+                  ]),
+                ),
+              ),
+            ),
           ]);
         },
       ),
@@ -243,130 +266,4 @@ class _PromiseRow extends StatelessWidget {
       ),
     );
   }
-}
-
-// ---------------------------------------------------------------- my friends' garden
-
-class _FriendsGarden extends StatelessWidget {
-  const _FriendsGarden({required this.store});
-  final PinkyPromiseStore store;
-
-  @override
-  Widget build(BuildContext context) {
-    final keptNow = store.months.last;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      SectionTitle('🌷 ${context.tr('circle')}'),
-      Text(context.tr('circleHint'), style: const TextStyle(color: NsColors.sub, height: 1.35)),
-      const SizedBox(height: 14),
-      Wrap(spacing: 10, runSpacing: 12, alignment: WrapAlignment.center, children: [
-        for (var i = 0; i < store.friends.length; i++)
-          _FriendPot(friend: store.friends[i], isMe: i == 0, onNudge: () {
-            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-              backgroundColor: NsColors.pink,
-              content: Text('${context.tr('nudgeSent')} ${store.friends[i].name} 💌'),
-            ));
-          }),
-      ]),
-      const SizedBox(height: 14),
-      // my last 12 months as petals
-      Wrap(spacing: 6, runSpacing: 6, children: [
-        for (final kept in store.months)
-          Container(
-            width: 22,
-            height: 22,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: kept ? const Color(0xFFFFB3D6) : Colors.white,
-              border: Border.all(color: const Color(0xFFFFC4DC)),
-            ),
-            child: Text(kept ? '✿' : '', style: const TextStyle(fontSize: 11, color: Colors.white)),
-          ),
-      ]),
-      const SizedBox(height: 8),
-      Text('${store.myStreak} ${context.tr('streak')} · ${store.gardenStreak} ${context.tr('gardenStreak')}',
-          style: const TextStyle(fontWeight: FontWeight.w800, color: NsColors.ink)),
-      const SizedBox(height: 12),
-      if (!keptNow)
-        Center(
-          child: FilledButton.icon(
-            style: FilledButton.styleFrom(backgroundColor: NsColors.pink, shape: const StadiumBorder()),
-            onPressed: () {
-              store.keepThisMonth();
-              celebrate(context);
-            },
-            icon: const Icon(Icons.local_florist_rounded),
-            label: Text(context.tr('checkMonth')),
-          ),
-        ),
-    ]);
-  }
-}
-
-class _FriendPot extends StatelessWidget {
-  const _FriendPot({required this.friend, required this.isMe, required this.onNudge});
-  final PinkyFriend friend;
-  final bool isMe;
-  final VoidCallback onNudge;
-
-  @override
-  Widget build(BuildContext context) {
-    final bloom = (friend.streak / 6).clamp(0.2, 1.0);
-    return Container(
-      width: 120,
-      padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
-      decoration: BoxDecoration(
-        color: isMe ? const Color(0xFFFFF0F7) : Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: isMe ? const Color(0xFFFF8FC2) : const Color(0xFFF3DCEB), width: isMe ? 2 : 1),
-      ),
-      child: Column(children: [
-        SizedBox(
-          height: 70,
-          child: CustomPaint(
-            size: const Size(90, 70),
-            painter: _PotPainter(bloom, hexColor(friend.color)),
-          ),
-        ),
-        Text(isMe ? context.tr('me') : friend.name, style: const TextStyle(fontWeight: FontWeight.w800, color: NsColors.ink)),
-        Text('${friend.streak} ${context.tr('streak')}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5, color: NsColors.sub)),
-        if (!isMe)
-          TextButton(
-            onPressed: onNudge,
-            style: TextButton.styleFrom(foregroundColor: NsColors.pink, visualDensity: VisualDensity.compact),
-            child: Text('💌 ${context.tr('nudge')}', style: const TextStyle(fontSize: 12)),
-          ),
-      ]),
-    );
-  }
-}
-
-class _PotPainter extends CustomPainter {
-  _PotPainter(this.bloom, this.color);
-  final double bloom;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final base = Offset(size.width / 2, size.height);
-    canvas.drawPath(
-        Path()
-          ..moveTo(base.dx - 18, base.dy - 18)
-          ..lineTo(base.dx + 18, base.dy - 18)
-          ..lineTo(base.dx + 13, base.dy)
-          ..lineTo(base.dx - 13, base.dy)
-          ..close(),
-        Paint()..color = hexColor(0xF3C6DE));
-    final top = base - Offset(0, 18 + 34 * bloom);
-    canvas.drawLine(base - const Offset(0, 18), top,
-        Paint()
-          ..color = hexColor(0x8FCFB0)
-          ..strokeWidth = 3
-          ..strokeCap = StrokeCap.round);
-    canvas.drawOval(Rect.fromCenter(center: base - Offset(-8, 28 * bloom + 14), width: 14, height: 7), Paint()..color = hexColor(0xA8E6CF));
-    drawFlower(canvas, top, 9 + 9 * bloom, color, open: bloom, glow: bloom);
-  }
-
-  @override
-  bool shouldRepaint(covariant _PotPainter old) => old.bloom != bloom || old.color != color;
 }

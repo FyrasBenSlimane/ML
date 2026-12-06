@@ -40,3 +40,13 @@ void stop() {
   _fade?.cancel();
   _audio?.pause();
 }
+
+/// A short sound effect, fire and forget (a fresh element each time, so pops can overlap).
+void playOnce(String asset) {
+  try {
+    final a = _Audio(ui_web.assetManager.getAssetUrl(asset))..volume = 0.6;
+    a.play().toDart.catchError((Object _) => null);
+  } catch (_) {
+    // not bundled yet, or the browser refused: stay silent
+  }
+}

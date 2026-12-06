@@ -28,3 +28,13 @@ class RymaMusic {
     playing.value = false;
   }
 }
+
+/// The little sounds of the garden (original, from ml/ryma/compose_sfx.py): a pop for buttons and buds, a
+/// sparkle when a streak flower blooms, two chimes when a gentle hello leaves. Always after a tap.
+class RymaSfx {
+  RymaSfx._();
+
+  static void pop() => impl.playOnce('assets/audio/ryma/pop.wav');
+  static void bloom() => impl.playOnce('assets/audio/ryma/bloom.wav');
+  static void hello() => impl.playOnce('assets/audio/ryma/hello.wav');
+}

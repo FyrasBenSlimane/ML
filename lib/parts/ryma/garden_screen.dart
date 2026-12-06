@@ -4,19 +4,23 @@ import 'package:flutter/material.dart';
 
 import 'package:neuroscan/theme.dart';
 
+import 'check_screen.dart';
+import 'friends_screen.dart';
 import 'garden_painter.dart';
-import 'court_screen.dart';
-import 'gates_screen.dart';
 import 'mammo_screen.dart';
+import 'profile_screen.dart';
 import 'promise_screen.dart';
-import 'quinze.dart';
 import 'result_screen.dart';
+import 'richa.dart';
 import 'ryma_i18n.dart';
 import 'ryma_music.dart';
+import 'ryma_social.dart';
+import 'ryma_state.dart';
 import 'ryma_widgets.dart';
 
-/// RYMA'S PART — the fairy oasis garden you land in on Planet Pinky Promise.
-/// Quinze welcomes the visitor; glowing lanterns lead to the corners of the garden (built in Stage 6).
+/// RYMA'S PART — the fairy oasis garden you land in on Planet Pinky Promise (patient side).
+/// Richa flies over her corner and guides; glowing lanterns lead to the corners of the garden; the top bar
+/// carries my 🔥 streak and my avatar (→ profile). Nothing medical or scary here.
 class PinkyGarden extends StatefulWidget {
   const PinkyGarden({super.key});
 
@@ -28,9 +32,9 @@ class PinkyGarden extends StatefulWidget {
 typedef _Spot = (String, String, Offset Function(GardenLayout));
 
 final _spots = <_Spot>[
-  ('spotPromise', '🤙', (L) => L.treePos - Offset(L.islandW * 0.3, L.islandW * 0.3)),
-  ('spotCourt', '⚖️', (L) => L.gazeboPos - Offset(0, L.islandW * 0.27)),
-  ('spotGates', '🗝️', (L) => L.farIslands[1] - Offset(0, L.farW * 0.32)),
+  ('spotCheck', '🖐️', (L) => L.treePos - Offset(L.islandW * 0.3, L.islandW * 0.3)),
+  ('spotFriends', '🌷', (L) => L.gazeboPos - Offset(0, L.islandW * 0.27)),
+  ('spotPromise', '🤙', (L) => L.farIslands[1] - Offset(0, L.farW * 0.32)),
   ('spotMammo', '🌸', (L) => L.pondC - Offset(L.pondW * 0.3, L.pondH * 1.6)),
   ('spotResult', '💌', (L) => L.pondC + Offset(L.pondW * 0.3, -L.pondH * 1.6)),
 ];
@@ -67,7 +71,7 @@ class _PinkyGardenState extends State<PinkyGarden> with SingleTickerProviderStat
     super.dispose();
   }
 
-  /// Quinze "talks" for a moment each time she says something new.
+  /// Richa "talks" for a moment each time she says something new.
   void _say() {
     setState(() => _talking = true);
     Future.delayed(const Duration(milliseconds: 1400), () {
@@ -76,19 +80,23 @@ class _PinkyGardenState extends State<PinkyGarden> with SingleTickerProviderStat
   }
 
   void _next() {
+    RymaSfx.pop();
     setState(() => _line = _line >= _lines.length ? 0 : _line + 1);
     if (_line < _lines.length) _say();
   }
 
   static final _pages = <String, Widget Function()>{
+    'spotCheck': () => const CheckScreen(),
+    'spotFriends': () => const FriendsScreen(),
     'spotPromise': () => const PromiseScreen(),
     'spotMammo': () => const MammoScreen(),
     'spotResult': () => const ResultScreen(),
-    'spotCourt': () => const CourtScreen(),
-    'spotGates': () => const GatesScreen(),
   };
 
-  void _lantern(String key) => Navigator.of(context).push(softRoute(_pages[key]!()));
+  void _open(Widget page) {
+    RymaSfx.pop();
+    Navigator.of(context).push(softRoute(page));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -98,7 +106,7 @@ class _PinkyGardenState extends State<PinkyGarden> with SingleTickerProviderStat
       body: RymaLocalized(
         builder: (context) => LayoutBuilder(builder: (context, box) {
           final L = GardenLayout(box.biggest);
-          final q = (box.biggest.shortestSide * 0.24).clamp(96.0, 150.0);
+          final q = (box.biggest.shortestSide * 0.3).clamp(120.0, 190.0);
           final text = _line < _lines.length ? context.tr(_lines[_line]) : null;
           return Stack(children: [
             Positioned.fill(
@@ -108,21 +116,28 @@ class _PinkyGardenState extends State<PinkyGarden> with SingleTickerProviderStat
               _Lantern(
                   clock: _clock,
                   // keep every lantern on screen, below the top bar
-                  center: Offset(at(L).dx.clamp(64.0, box.maxWidth - 64), at(L).dy.clamp(96.0, box.maxHeight - 140)),
+                  center: Offset(at(L).dx.clamp(64.0, box.maxWidth - 64), at(L).dy.clamp(120.0, box.maxHeight - 160)),
                   emoji: emoji,
                   label: context.tr(key),
-                  onTap: () => _lantern(key),
+                  onTap: () => _open(_pages[key]!()),
                   still: still),
-            // Quinze and her speech bubble (bottom-start corner)
-            PositionedDirectional(
-              start: 6,
-              bottom: 4,
-              child: GestureDetector(onTap: _next, child: Quinze(size: q, talking: _talking)),
+            // Richa flies a slow loop over her corner, with her speech bubble
+            AnimatedBuilder(
+              animation: _clock,
+              builder: (context, child) {
+                final t = still ? 0.0 : _clock.value * 600;
+                return PositionedDirectional(
+                  start: 4 + 22 * (1 + math.sin(t * 0.35)),
+                  bottom: 8 + 16 * (1 + math.sin(t * 0.7)),
+                  child: child!,
+                );
+              },
+              child: GestureDetector(onTap: _next, child: Richa(size: q, talking: _talking)),
             ),
             if (text != null)
               PositionedDirectional(
-                start: q * 0.92,
-                bottom: q * 0.58,
+                start: q * 0.95,
+                bottom: q * 0.62,
                 end: 16,
                 child: Align(
                   alignment: AlignmentDirectional.bottomStart,
@@ -131,11 +146,105 @@ class _PinkyGardenState extends State<PinkyGarden> with SingleTickerProviderStat
               ),
             // (positioned too: a non-positioned child would make the whole stack only as tall as the bar)
             Positioned(
-                top: 0, left: 0, right: 0, child: SafeArea(child: PinkyTopBar(title: context.tr('garden')))),
+              top: 0,
+              left: 0,
+              right: 0,
+              child: SafeArea(
+                child: ListenableBuilder(
+                  listenable: PinkyPromiseStore.instance,
+                  builder: (context, _) => _GardenBar(onProfile: () => _open(const ProfileScreen())),
+                ),
+              ),
+            ),
           ]);
         }),
       ),
     );
+  }
+}
+
+/// Top of the garden: back · title · 🔥 streak · music · languages · my avatar (→ profile), and the ⏳ reminder.
+class _GardenBar extends StatelessWidget {
+  const _GardenBar({required this.onProfile});
+  final VoidCallback onProfile;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = PinkyPromiseStore.instance;
+    final narrow = MediaQuery.sizeOf(context).width < 560;
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Row(children: [
+          GlassButton(
+            tooltip: context.tr('back'),
+            icon: Directionality.of(context) == TextDirection.rtl ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded,
+            onTap: () => Navigator.of(context).maybePop(),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: narrow
+                ? const SizedBox()
+                : Text(context.tr('garden'),
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: NsColors.ink, shadows: [
+                      Shadow(color: Colors.white, blurRadius: 12),
+                    ])),
+          ),
+          StreakBadge(n: s.myStreak, atRisk: !s.keptThisMonth),
+          const SizedBox(width: 8),
+          if (RymaMusic.supported) ...[
+            ValueListenableBuilder<bool>(
+              valueListenable: RymaMusic.playing,
+              builder: (context, on, _) => GlassButton(
+                tooltip: context.tr('music'),
+                icon: on ? Icons.music_note_rounded : Icons.music_off_rounded,
+                glow: on,
+                onTap: RymaMusic.toggle,
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
+          if (!narrow) ...[const LangSwitcher(dark: true), const SizedBox(width: 8)],
+          Tooltip(
+            message: context.tr('profile'),
+            child: Semantics(
+              button: true,
+              label: context.tr('profile'),
+              child: GestureDetector(
+                onTap: onProfile,
+                child: Stack(clipBehavior: Clip.none, children: [
+                  PinkyAvatar(seed: s.mySeed, size: 46, ring: true),
+                  if (s.freshHellos > 0)
+                    PositionedDirectional(
+                      top: -2,
+                      end: -2,
+                      child: Container(
+                        width: 18,
+                        height: 18,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(color: NsColors.pink, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
+                        child: Text('${s.freshHellos}', style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900)),
+                      ),
+                    ),
+                ]),
+              ),
+            ),
+          ),
+        ]),
+      ),
+      if (narrow) const LangSwitcher(dark: true),
+      if (!s.keptThisMonth)
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.85), borderRadius: BorderRadius.circular(20)),
+            child: Text(context.tr('streakRisk').replaceAll('{n}', '${s.daysLeft}'),
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: NsColors.ink)),
+          ),
+        ),
+    ]);
   }
 }
 
@@ -203,8 +312,8 @@ class _Lantern extends StatelessWidget {
             onTap: onTap,
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Container(
-                width: 46,
-                height: 46,
+                width: 50,
+                height: 50,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
@@ -212,7 +321,7 @@ class _Lantern extends StatelessWidget {
                   border: Border.all(color: Colors.white, width: 2),
                   boxShadow: [BoxShadow(color: const Color(0xFFFF8FC2).withValues(alpha: 0.75), blurRadius: 22, spreadRadius: 2)],
                 ),
-                child: Text(emoji, style: const TextStyle(fontSize: 22)),
+                child: Text(emoji, style: const TextStyle(fontSize: 23)),
               ),
               const SizedBox(height: 4),
               Container(
@@ -220,7 +329,7 @@ class _Lantern extends StatelessWidget {
                 decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.85), borderRadius: BorderRadius.circular(20)),
                 child: Text(label,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: NsColors.ink)),
+                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: NsColors.ink)),
               ),
             ]),
           ),

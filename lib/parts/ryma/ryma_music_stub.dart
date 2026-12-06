@@ -5,3 +5,5 @@ const supported = false;
 Future<bool> play(String asset) async => false;
 
 void stop() {}
+
+void playOnce(String asset) {}

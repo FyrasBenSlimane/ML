@@ -5,9 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:neuroscan/theme.dart';
 import 'package:neuroscan/widgets/fx3d.dart' show celebrate;
 
-import 'quinze.dart';
+import 'richa.dart';
 import 'ryma_i18n.dart';
+import 'ryma_music.dart';
+import 'ryma_pick.dart';
 import 'ryma_state.dart';
+import 'ryma_ui.dart';
 import 'ryma_widgets.dart';
 
 /// RYMA'S PART — « Mon résultat »: the doctor-approved result, explained gently. Never a raw probability:
@@ -25,6 +28,7 @@ class ResultScreen extends StatelessWidget {
         builder: (context, _) {
           final s = PinkyPromiseStore.instance;
           return Column(children: [
+            _SendMammogram(store: s),
             _DemoSwitch(value: s.demoResult, onChanged: s.showResult),
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 400),
@@ -41,6 +45,50 @@ class ResultScreen extends StatelessWidget {
           ]);
         },
       ),
+    );
+  }
+}
+
+/// "Send my mammogram to my doctor": the picture goes to the doctor's reading room, where Richa pre-reads it and
+/// the doctor decides. The patient sees "sent", then her doctor's decision below — never Richa's numbers.
+class _SendMammogram extends StatelessWidget {
+  const _SendMammogram({required this.store});
+  final PinkyPromiseStore store;
+
+  Future<void> _send(BuildContext context) async {
+    if (!canPickImage) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: NsColors.pink, content: Text(context.tr('pickWeb'))));
+      return;
+    }
+    final picked = await pickImage();
+    if (picked == null) return;
+    store.sendMammogram(picked.$1, picked.$2);
+    RymaSfx.hello();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final last = store.mammograms.isEmpty ? null : store.mammograms.last;
+    return GlassCard(
+      gradient: RymaColors.hero,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          if (last != null)
+            ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.memory(last.bytes, width: 48, height: 64, fit: BoxFit.cover))
+          else
+            const IconTile(icon: Icons.cloud_upload_rounded, color: RymaColors.lilac, size: 52),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(context.tr(last == null ? 'sendMammo' : 'mammoSent'), style: RymaText.headline),
+              const SizedBox(height: 2),
+              Text(context.tr('sendMammoHint'), style: RymaText.caption),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 14),
+        PrimaryButton(label: context.tr('sendMammo'), icon: Icons.upload_rounded, expand: true, onTap: () => _send(context)),
+      ]),
     );
   }
 }
@@ -109,7 +157,7 @@ class _Waiting extends StatelessWidget {
   }
 }
 
-/// 4 seconds in, 4 seconds out, with Quinze growing and shrinking.
+/// 4 seconds in, 4 seconds out, with Richa growing and shrinking.
 class _Breathe extends StatefulWidget {
   const _Breathe();
 
@@ -152,7 +200,7 @@ class _BreatheState extends State<_Breathe> with SingleTickerProviderStateMixin 
                 // fade to a transparent lilac (fading to Colors.transparent = transparent black would leave a grey ring)
                 gradient: RadialGradient(colors: [const Color(0xFFFFE3EF), const Color(0xFFD9C2FF).withValues(alpha: 0.6), const Color(0x00D9C2FF)]),
               ),
-              child: Transform.scale(scale: s, child: const Quinze(size: 120)),
+              child: Transform.scale(scale: s, child: const Richa(size: 140)),
             ),
             Text(context.tr(inhale ? 'inhale' : 'exhale'),
                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: NsColors.pink)),
@@ -193,7 +241,7 @@ class _Result extends StatelessWidget {
         ]),
       ),
       extra,
-      QuinzeSays(text: context.tr('q5')),
+      RichaSays(text: context.tr('q5')),
     ]);
   }
 }
