@@ -12,14 +12,16 @@ import 'doctor_panel.dart' show PinkyLogoutButton;
 import 'pinky_explain.dart';
 import 'richa.dart';
 import 'richa_address.dart';
+import 'richa_local.dart';
 import 'ryma_i18n.dart';
 import 'ryma_model.dart';
 import 'ryma_social.dart';
 import 'ryma_state.dart';
 
 /// RYMA'S PART — doctor side « Salle de lecture de Richa » (flat 2D style of the doctor space).
-/// A mammogram (sent by a patient, or a CBIS-DDSM test example) → Richa's reading room (ml/ryma/richa_server.py, on
-/// this PC, in the cloud or behind a tunnel: see RichaApi.candidates; with none, her saved offline readings):
+/// A mammogram (sent by a patient, or a CBIS-DDSM test example) → Richa inside the app (richa_local.dart, web), or
+/// her reading room ml/ryma/richa_server.py at an address the doctor typed, the cloud or this PC; with none, her
+/// saved offline readings (see RichaApi.connect):
 /// the finder points at the mass, Richa's eyes read its shape and margin, Grad-CAM shows where she looked.
 /// The doctor can tap the right place and correct any word; Pinky Promise (the same Dart network as the panel)
 /// turns the words into the traffic light; the doctor decides and the patient receives the decision gently.
@@ -32,9 +34,12 @@ class RichaApi {
   /// Or at build time: --dart-define=RICHA_API=https://…
   static const _defined = String.fromEnvironment('RICHA_API');
 
-  /// Where Richa is tried, in order: the doctor's address, the build's, the cloud, this PC.
+  /// Richa inside the app (richa_local.dart): no address, she cannot be offline.
+  static const inApp = 'in-app';
+
+  /// Where Richa is tried, in order: the doctor's address, the build's, inside the app, the cloud, this PC.
   static List<String> get candidates => {
-        for (final a in [custom, _defined, richaCloud, 'http://127.0.0.1:8766'])
+        for (final a in [custom, _defined, if (RichaLocal.supported) inApp, richaCloud, 'http://127.0.0.1:8766'])
           if (a.trim().isNotEmpty) a.trim().replaceAll(RegExp(r'/+$'), ''),
       }.toList();
 
@@ -44,6 +49,10 @@ class RichaApi {
   /// Finds a reading room that answers. The cloud may be asleep: it wakes on the first call, hence the longer wait.
   static Future<String?> connect() async {
     for (final a in candidates) {
+      if (a == inApp) {
+        if (await RichaLocal.warmUp()) return base = a;
+        continue;
+      }
       try {
         final r = await http.get(Uri.parse('$a/health')).timeout(Duration(seconds: a == richaCloud ? 20 : 5));
         if (r.statusCode == 200 && r.body.contains('"ok"')) return base = a;
@@ -53,12 +62,14 @@ class RichaApi {
   }
 
   static Future<List<(String, Uint8List)>> samples() async {
+    if (base == inApp) return [for (final (id, bytes, _) in await RichaOffline.load()) (id, bytes)];
     final r = await http.get(Uri.parse('$base/samples')).timeout(const Duration(seconds: 30));
     final j = jsonDecode(r.body) as Map<String, dynamic>;
     return [for (final s in j['samples'] as List) (s['id'] as String, base64Decode(s['image'] as String))];
   }
 
   static Future<Map<String, dynamic>> read(Uint8List image, {Offset? point}) async {
+    if (base == inApp) return RichaLocal.read(image, point: point);
     final r = await http
         .post(Uri.parse('$base/read'),
             headers: {'Content-Type': 'application/json'},
@@ -331,7 +342,20 @@ class _RichaReaderPageState extends State<RichaReaderPage> {
 
   // ---------------------------------------------------------------- the reading
   Widget _main(BuildContext context, bool wide) {
-    if (_online == null) return const Center(child: Padding(padding: EdgeInsets.all(40), child: CircularProgressIndicator()));
+    if (_online == null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(40),
+          child: Column(children: [
+            const CircularProgressIndicator(),
+            if (RichaLocal.supported) ...[
+              const SizedBox(height: 14),
+              Text(context.tr('richaWaking'), textAlign: TextAlign.center, style: const TextStyle(color: NsColors.sub)),
+            ],
+          ]),
+        ),
+      );
+    }
     final status = _status(context);
     if (_error != null) {
       return Column(children: [status, Card2D(child: Text('⚠️ $_error', style: const TextStyle(color: _red)))]);
@@ -391,7 +415,9 @@ class _RichaReaderPageState extends State<RichaReaderPage> {
     final on = _online == true;
     final where = !on
         ? context.tr('richaOffline')
-        : RichaApi.base == richaCloud
+        : RichaApi.base == RichaApi.inApp
+            ? context.tr('richaInApp')
+            : RichaApi.base == richaCloud
             ? context.tr('richaCloud')
             : RichaApi.base!.contains('127.0.0.1')
                 ? context.tr('richaPc')
