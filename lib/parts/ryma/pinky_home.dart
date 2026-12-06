@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:neuroscan/theme.dart';
 
 import 'check_screen.dart';
 import 'friends_screen.dart';
@@ -102,9 +103,9 @@ class _NavBar extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.all(7),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.72),
+                  color: RymaColors.glass,
                   borderRadius: BorderRadius.circular(28),
-                  border: Border.all(color: Colors.white),
+                  border: Border.all(color: RymaColors.glassEdge),
                   boxShadow: [BoxShadow(color: const Color(0xFF8A4FB0).withValues(alpha: 0.14), blurRadius: 30, offset: const Offset(0, 10))],
                 ),
                 child: Row(children: [
@@ -332,14 +333,15 @@ class _MeadowState extends State<_Meadow> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) =>
-      RepaintBoundary(child: CustomPaint(painter: _MeadowPainter(_clock, widget.months, widget.frozen), size: Size.infinite));
+      RepaintBoundary(child: CustomPaint(painter: _MeadowPainter(_clock, widget.months, widget.frozen, FullaTheme.dark), size: Size.infinite));
 }
 
 class _MeadowPainter extends CustomPainter {
-  _MeadowPainter(this.clock, this.months, this.frozen) : super(repaint: clock);
+  _MeadowPainter(this.clock, this.months, this.frozen, this.night) : super(repaint: clock);
   final Animation<double> clock;
   final List<bool> months;
   final Set<int> frozen;
+  final bool night;
 
   static const _cols = [0xFF8FC2, 0xC9B8FF, 0x7CC8F0, 0xFFB86B, 0xF5A3E0, 0x8FD9B6];
 
@@ -349,7 +351,8 @@ class _MeadowPainter extends CustomPainter {
     final w = size.width, h = size.height;
     double hill(double x) => h * 0.80 - math.sin(x / w * math.pi) * h * 0.1;
     // two soft hills
-    for (final (dy, a, b) in [(0.06, 0xD9F2E6, 0xC4EBD8), (0.0, 0xE6F8EF, 0xCDEFDF)]) {
+    final hills = night ? [(0.06, 0x1F4A48, 0x163634), (0.0, 0x2A5C57, 0x1B403E)] : [(0.06, 0xD9F2E6, 0xC4EBD8), (0.0, 0xE6F8EF, 0xCDEFDF)];
+    for (final (dy, a, b) in hills) {
       final path = Path()..moveTo(0, h);
       for (var x = 0.0; x <= w; x += 6) {
         path.lineTo(x, hill(x) + h * dy + math.sin(x / 40 + dy * 30) * 3);
@@ -375,9 +378,9 @@ class _MeadowPainter extends CustomPainter {
         drawStar(canvas, top, 8, Paint()..color = hexColor(0xBDEFFF));
         drawStar(canvas, top, 5, Paint()..color = Colors.white, angle: math.pi / 4);
       } else if (months[i]) {
-        drawFlower(canvas, top, 8 + (i == n - 1 ? 2 : 0), hexColor(_cols[i % _cols.length]), glow: 0.6, spin: t * 0.4 + i);
+        drawFlower(canvas, top, 8 + (i == n - 1 ? 2 : 0), hexColor(_cols[i % _cols.length]), glow: night ? 1.0 : 0.6, spin: t * 0.4 + i);
       } else {
-        drawFlower(canvas, top, 5, hexColor(0xE6D6E6), open: 0.05);
+        drawFlower(canvas, top, 5, hexColor(night ? 0x6E5F80 : 0xE6D6E6), open: 0.05);
       }
     }
     // drifting sparkles
@@ -389,7 +392,7 @@ class _MeadowPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _MeadowPainter old) => old.months != months;
+  bool shouldRepaint(covariant _MeadowPainter old) => old.months != months || old.night != night;
 }
 
 class _FreezeBanner extends StatelessWidget {
@@ -401,7 +404,7 @@ class _FreezeBanner extends StatelessWidget {
     return GlassCard(
       color: RymaColors.skySoft,
       child: Row(children: [
-        const IconTile(emoji: '🧊', color: RymaColors.sky),
+        IconTile(emoji: '🧊', color: RymaColors.sky),
         const SizedBox(width: 12),
         Expanded(child: Text(context.tr('freezeNow'), style: RymaText.body)),
         const SizedBox(width: 8),
@@ -429,7 +432,7 @@ class _MonthCheckCard extends StatelessWidget {
       onTap: onStart,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const IconTile(icon: Icons.back_hand_rounded, color: RymaColors.rose, size: 48),
+          IconTile(icon: Icons.back_hand_rounded, color: RymaColors.rose, size: 48),
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -438,11 +441,11 @@ class _MonthCheckCard extends StatelessWidget {
               Text(context.tr('monthCheckSub'), style: RymaText.caption),
             ]),
           ),
-          if (s.keptThisMonth) const Icon(Icons.check_circle_rounded, color: RymaColors.mint, size: 28),
+          if (s.keptThisMonth) Icon(Icons.check_circle_rounded, color: RymaColors.mint, size: 28),
         ]),
         const SizedBox(height: 14),
         Row(children: [
-          const Icon(Icons.event_rounded, size: 18, color: RymaColors.lilac),
+          Icon(Icons.event_rounded, size: 18, color: RymaColors.lilac),
           const SizedBox(width: 6),
           Expanded(child: Text('${context.tr('nextCheckOn')} · ${_date(context, s.nextCheck)}', style: RymaText.caption)),
           if (!s.keptThisMonth) PrimaryButton(label: context.tr('start'), icon: Icons.play_arrow_rounded, onTap: onStart),
@@ -465,7 +468,7 @@ class _GardenGoalCard extends StatelessWidget {
     return GlassCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const IconTile(icon: Icons.local_florist_rounded, color: RymaColors.mint, size: 48),
+          IconTile(icon: Icons.local_florist_rounded, color: RymaColors.mint, size: 48),
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -577,13 +580,13 @@ Future<void> showNotifications(BuildContext context) async {
       builder: (context) => Padding(
         padding: const EdgeInsets.all(12),
         child: GlassCard(
-          color: Colors.white,
+          color: RymaColors.surface,
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(context.tr('notifT'), style: RymaText.title),
             const SizedBox(height: 12),
             for (final m in s.mammograms.where((m) => m.decision != null))
               _NotifRow(
-                leading: const IconTile(icon: Icons.mail_rounded, color: RymaColors.rose),
+                leading: IconTile(icon: Icons.mail_rounded, color: RymaColors.rose),
                 text: context.tr('notifDecision'),
                 fresh: !m.seen,
                 action: context.tr('open'),
@@ -599,7 +602,7 @@ Future<void> showNotifications(BuildContext context) async {
                 fresh: h.fresh,
               ),
             _NotifRow(
-              leading: const IconTile(icon: Icons.event_rounded, color: RymaColors.lilac),
+              leading: IconTile(icon: Icons.event_rounded, color: RymaColors.lilac),
               text: '${context.tr('notifReminder')} ${_date(context, s.nextCheck)}',
               fresh: false,
             ),
@@ -626,7 +629,7 @@ class _NotifRow extends StatelessWidget {
           leading,
           const SizedBox(width: 12),
           Expanded(child: Text(text, style: RymaText.body.copyWith(fontWeight: fresh ? FontWeight.w800 : FontWeight.w500))),
-          if (fresh) Container(width: 9, height: 9, margin: const EdgeInsets.symmetric(horizontal: 6), decoration: const BoxDecoration(color: RymaColors.rose, shape: BoxShape.circle)),
+          if (fresh) Container(width: 9, height: 9, margin: const EdgeInsets.symmetric(horizontal: 6), decoration: BoxDecoration(color: RymaColors.rose, shape: BoxShape.circle)),
           if (action != null) TextButton(onPressed: onAction, child: Text(action!)),
         ]),
       );

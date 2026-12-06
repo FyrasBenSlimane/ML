@@ -76,7 +76,7 @@ class _SendMammogram extends StatelessWidget {
           if (last != null)
             ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.memory(last.bytes, width: 48, height: 64, fit: BoxFit.cover))
           else
-            const IconTile(icon: Icons.cloud_upload_rounded, color: RymaColors.lilac, size: 52),
+            IconTile(icon: Icons.cloud_upload_rounded, color: RymaColors.lilac, size: 52),
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:neuroscan/theme.dart';
+import 'package:neuroscan/widgets/theme_toggle.dart';
 
 import 'court_screen.dart';
 import 'friends_screen.dart';
@@ -55,7 +57,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           builder: (context, set) => Padding(
             padding: const EdgeInsets.all(12),
             child: GlassCard(
-              color: Colors.white,
+              color: RymaColors.surface,
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Text(context.tr('checkDaySet'), style: RymaText.title),
                 const SizedBox(height: 4),
@@ -147,7 +149,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
                   Expanded(child: Text(context.tr('myFlowers'), style: RymaText.headline)),
-                  const Icon(Icons.chevron_right_rounded, color: RymaColors.faint),
+                  Icon(Icons.chevron_right_rounded, color: RymaColors.faint),
                 ]),
                 const SizedBox(height: 8),
                 FlowerBed(months: s.months, frozen: s.frozen, compact: true),
@@ -168,7 +170,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Expanded(
                         child: Text.rich(TextSpan(children: [
                           TextSpan(text: '${aliasOf(context, h.fromSeed)} ', style: const TextStyle(fontWeight: FontWeight.w800)),
-                          TextSpan(text: '${context.tr('helloFrom')} ', style: const TextStyle(color: RymaColors.sub)),
+                          TextSpan(text: '${context.tr('helloFrom')} ', style: TextStyle(color: RymaColors.sub)),
                           TextSpan(text: context.tr('hello${h.kind}')),
                         ]), style: RymaText.body),
                       ),
@@ -190,6 +192,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   onTap: () => _pickDay(context),
                 ),
                 _SettingRow(icon: Icons.language_rounded, color: RymaColors.sky, title: context.tr('language'), trailing: const LangButton()),
+                _SettingRow(
+                    icon: FullaTheme.dark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
+                    color: RymaColors.gold,
+                    title: context.tr('appearance'),
+                    trailing: const _ThemeChoice()),
                 if (RymaMusic.supported)
                   ValueListenableBuilder<bool>(
                     valueListenable: RymaMusic.playing,
@@ -248,7 +255,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   title: context.tr('presentation'),
                   onTap: () => showModalBottomSheet<void>(
                     context: context,
-                    backgroundColor: Colors.white,
+                    backgroundColor: RymaColors.surface,
                     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
                     builder: (_) => RymaLocalized(
                       builder: (context) => SafeArea(
@@ -284,6 +291,40 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 }
 
+/// Auto (like the phone) · Light · Dark — remembered for the next visit.
+class _ThemeChoice extends StatelessWidget {
+  const _ThemeChoice();
+
+  @override
+  Widget build(BuildContext context) {
+    final now = FullaTheme.mode.value;
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(color: RymaColors.line, borderRadius: BorderRadius.circular(14)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        for (final (m, key) in [(ThemeMode.system, 'themeAuto'), (ThemeMode.light, 'themeLight'), (ThemeMode.dark, 'themeDark')])
+          Semantics(
+            button: true,
+            selected: m == now,
+            child: GestureDetector(
+              onTap: () {
+                RymaSfx.pop();
+                setThemeMode(m);
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                decoration: BoxDecoration(gradient: m == now ? RymaColors.accent : null, borderRadius: BorderRadius.circular(11)),
+                child: Text(context.tr(key),
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: m == now ? Colors.white : RymaColors.sub)),
+              ),
+            ),
+          ),
+      ]),
+    );
+  }
+}
+
 class _SettingRow extends StatelessWidget {
   const _SettingRow({required this.icon, required this.color, required this.title, this.value, this.trailing, this.onTap});
   final IconData icon;
@@ -307,7 +348,7 @@ class _SettingRow extends StatelessWidget {
                 if (value != null) Text(value!, style: RymaText.caption),
               ]),
             ),
-            if (trailing != null) trailing! else if (onTap != null) const Icon(Icons.chevron_right_rounded, color: RymaColors.faint),
+            if (trailing != null) trailing! else if (onTap != null) Icon(Icons.chevron_right_rounded, color: RymaColors.faint),
           ]),
         ),
       );

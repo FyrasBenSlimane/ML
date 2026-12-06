@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:neuroscan/theme.dart';
 
 import 'ryma_texts.dart';
 import 'ryma_texts_richa.dart';
@@ -89,6 +90,7 @@ class LangSwitcher extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final onLight = dark && !FullaTheme.dark;
     return ValueListenableBuilder<RymaLang>(
       valueListenable: rymaLang,
       builder: (context, lang, _) => Semantics(
@@ -96,9 +98,9 @@ class LangSwitcher extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: dark ? 0.55 : 0.14),
+            color: Colors.white.withValues(alpha: onLight ? 0.55 : 0.14),
             borderRadius: BorderRadius.circular(30),
-            border: Border.all(color: Colors.white.withValues(alpha: dark ? 0.9 : 0.25)),
+            border: Border.all(color: Colors.white.withValues(alpha: onLight ? 0.9 : 0.25)),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             for (final l in RymaLang.values)
@@ -115,7 +117,7 @@ class LangSwitcher extends StatelessWidget {
                   ),
                   child: Text(_labels[l]!,
                       style: TextStyle(
-                          color: l == lang ? Colors.white : (dark ? const Color(0xFF34203F) : const Color(0xFFF3DCEB)),
+                          color: l == lang ? Colors.white : (onLight ? const Color(0xFF34203F) : const Color(0xFFF3DCEB)),
                           fontWeight: FontWeight.w800,
                           fontSize: 14)),
                 ),

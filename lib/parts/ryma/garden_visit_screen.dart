@@ -87,7 +87,7 @@ class GardenVisitScreen extends StatelessWidget {
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                             child: Row(children: [
                               Expanded(child: Text(context.tr('hello$k'), style: RymaText.body.copyWith(fontWeight: FontWeight.w700))),
-                              const Icon(Icons.send_rounded, size: 18, color: RymaColors.rose),
+                              Icon(Icons.send_rounded, size: 18, color: RymaColors.rose),
                             ]),
                           ),
                         ),

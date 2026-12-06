@@ -70,7 +70,7 @@ class _PinkyOnboardingState extends State<PinkyOnboarding> {
                     child: Row(children: [
                       const LangButton(),
                       const Spacer(),
-                      TextButton(onPressed: _finish, child: Text(context.tr('skip'), style: const TextStyle(color: RymaColors.sub, fontWeight: FontWeight.w700))),
+                      TextButton(onPressed: _finish, child: Text(context.tr('skip'), style: TextStyle(color: RymaColors.sub, fontWeight: FontWeight.w700))),
                     ]),
                   ),
                   Expanded(
@@ -161,7 +161,7 @@ class _PinkyOnboardingState extends State<PinkyOnboarding> {
   Widget _dayPicker(BuildContext context) => _step(
         context.tr('ob3T'),
         context.tr('ob3B'),
-        const Padding(padding: EdgeInsets.only(top: 20), child: IconTile(icon: Icons.event_available_rounded, color: RymaColors.lilac, size: 110)),
+        Padding(padding: EdgeInsets.only(top: 20), child: IconTile(icon: Icons.event_available_rounded, color: RymaColors.lilac, size: 110)),
         extra: Column(children: [
           Text(context.tr('dayN').replaceAll('{n}', '$_day'), style: RymaText.headline.copyWith(color: RymaColors.rose)),
           const SizedBox(height: 14),
@@ -197,7 +197,7 @@ class DayGrid extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: d == value ? RymaColors.accent : null,
-                  color: d == value ? null : Colors.white.withValues(alpha: 0.85),
+                  color: d == value ? null : RymaColors.glass,
                   boxShadow: d == value ? [BoxShadow(color: RymaColors.rose.withValues(alpha: 0.35), blurRadius: 10)] : null,
                 ),
                 child: Text('$d', style: TextStyle(fontWeight: FontWeight.w800, color: d == value ? Colors.white : RymaColors.ink)),

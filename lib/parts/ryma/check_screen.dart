@@ -53,7 +53,7 @@ class CheckScreen extends StatelessWidget {
             GlassCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  const IconTile(icon: Icons.visibility_rounded, color: RymaColors.peach, size: 38),
+                  IconTile(icon: Icons.visibility_rounded, color: RymaColors.peach, size: 38),
                   const SizedBox(width: 12),
                   Expanded(child: Text(context.tr('noticeT'), style: RymaText.headline)),
                 ]),
@@ -100,7 +100,7 @@ class CheckScreen extends StatelessWidget {
         builder: (context) => Padding(
           padding: const EdgeInsets.all(12),
           child: GlassCard(
-            color: Colors.white,
+            color: RymaColors.surface,
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               RichaSays(text: context.tr('noticedT'), size: 84, voice: 'noticedT'),
               Text(context.tr('noticedB'), textAlign: TextAlign.center, style: RymaText.body),
@@ -181,7 +181,7 @@ class _StepFilmState extends State<_StepFilm> with SingleTickerProviderStateMixi
     final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     return Column(children: [
       Row(children: [
-        const IconTile(icon: Icons.movie_filter_rounded, color: RymaColors.rose, size: 38),
+        IconTile(icon: Icons.movie_filter_rounded, color: RymaColors.rose, size: 38),
         const SizedBox(width: 12),
         Expanded(child: Text(context.tr('checkVideo'), style: RymaText.headline)),
         IconButton.filledTonal(
@@ -250,7 +250,7 @@ class _StepPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.drawRect(Offset.zero & size,
-        Paint()..shader = ui.Gradient.linear(Offset.zero, Offset(size.width, size.height), [hexColor(0xFFEAF4), hexColor(0xEFE6FF), hexColor(0xE3F6FF)], const [0, 0.55, 1]));
+        Paint()..shader = ui.Gradient.linear(Offset.zero, Offset(size.width, size.height), FullaTheme.dark ? [hexColor(0x3A2650), hexColor(0x2E2A5C), hexColor(0x1F3A55)] : [hexColor(0xFFEAF4), hexColor(0xEFE6FF), hexColor(0xE3F6FF)], const [0, 0.55, 1]));
     for (var k = 0; k < 7; k++) {
       final p = Offset((k * 0.17 + 0.05) * size.width, (0.15 + 0.7 * ((k * 0.37) % 1)) * size.height);
       drawStar(canvas, p, 4 + 2 * math.sin(t * 2 + k), Paint()..color = Colors.white.withValues(alpha: 0.9), angle: t * 0.3 + k);

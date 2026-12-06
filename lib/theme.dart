@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -28,3 +30,32 @@ TextStyle brandTitle({double size = 30, Color color = NsColors.pink, List<Shadow
 /// Position utilisée si le GPS est refusé ou indisponible (ex. émulateur).
 const double kFallbackLat = 36.806; // Tunis
 const double kFallbackLon = 10.181;
+
+/// Mode clair / sombre : suit le téléphone par défaut ; ThemeToggle (lune / soleil) le force et s'en souvient.
+/// Il habille l'écran de connexion et la partie Pinky Promise (FullaDarkScope) ; les autres parties gardent
+/// leurs couleurs claires, exactement comme avant.
+abstract final class FullaTheme {
+  static final mode = ValueNotifier<ThemeMode>(ThemeMode.system);
+
+  static bool get dark => switch (mode.value) {
+        ThemeMode.dark => true,
+        ThemeMode.light => false,
+        ThemeMode.system => ui.PlatformDispatcher.instance.platformBrightness == Brightness.dark,
+      };
+
+  static ThemeData material({required bool dark}) => ThemeData(
+        useMaterial3: true,
+        brightness: dark ? Brightness.dark : Brightness.light,
+        colorSchemeSeed: NsColors.pink,
+        fontFamily: GoogleFonts.nunito().fontFamily,
+      );
+}
+
+/// Donne le thème Material sombre (boîtes de dialogue, interrupteurs, champs…) aux écrans prêts pour le mode sombre.
+class FullaDarkScope extends StatelessWidget {
+  const FullaDarkScope({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => FullaTheme.dark ? Theme(data: FullaTheme.material(dark: true), child: child) : child;
+}

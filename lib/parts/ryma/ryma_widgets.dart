@@ -99,8 +99,8 @@ class GlassButton extends StatelessWidget {
         label: tooltip,
         excludeSemantics: true,
         child: Material(
-          color: Colors.white.withValues(alpha: 0.8),
-          shape: CircleBorder(side: BorderSide(color: glow ? RymaColors.rose.withValues(alpha: 0.5) : Colors.white)),
+          color: RymaColors.glass,
+          shape: CircleBorder(side: BorderSide(color: glow ? RymaColors.rose.withValues(alpha: 0.5) : RymaColors.glassEdge)),
           shadowColor: RymaColors.rose.withValues(alpha: 0.3),
           elevation: glow ? 6 : 1.5,
           child: InkWell(
@@ -132,21 +132,21 @@ class LangButton extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         itemBuilder: (_) => [
           for (final l in RymaLang.values)
-            PopupMenuItem(value: l, child: Row(children: [Text(_labels[l]!), if (l == lang) ...[const Spacer(), const Icon(Icons.check_rounded, size: 18, color: RymaColors.rose)]])),
+            PopupMenuItem(value: l, child: Row(children: [Text(_labels[l]!), if (l == lang) ...[const Spacer(), Icon(Icons.check_rounded, size: 18, color: RymaColors.rose)]])),
         ],
         child: Container(
           height: 42,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.8),
+            color: RymaColors.glass,
             borderRadius: BorderRadius.circular(21),
-            border: Border.all(color: Colors.white),
+            border: Border.all(color: RymaColors.glassEdge),
             boxShadow: [BoxShadow(color: RymaColors.rose.withValues(alpha: 0.12), blurRadius: 6, offset: const Offset(0, 2))],
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.language_rounded, size: 18, color: RymaColors.ink),
+            Icon(Icons.language_rounded, size: 18, color: RymaColors.ink),
             const SizedBox(width: 6),
-            Text(_short[lang]!, style: const TextStyle(fontWeight: FontWeight.w800, color: RymaColors.ink)),
+            Text(_short[lang]!, style: TextStyle(fontWeight: FontWeight.w800, color: RymaColors.ink)),
           ]),
         ),
       ),
@@ -220,7 +220,7 @@ class _RichaSaysState extends State<RichaSays> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.92),
+              color: RymaColors.surface.withValues(alpha: 0.94),
               borderRadius: const BorderRadiusDirectional.only(
                 topStart: Radius.circular(6), topEnd: Radius.circular(20), bottomEnd: Radius.circular(20), bottomStart: Radius.circular(20),
               ).resolve(Directionality.of(context)),
