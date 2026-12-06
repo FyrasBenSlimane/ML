@@ -82,8 +82,8 @@ class _PinkyFloatingPlanetState extends State<PinkyFloatingPlanet> with SingleTi
                       ],
                     ),
                     child: Column(children: [
-                      Text(context.tr('planet'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: NsColors.ink)),
-                      Text(context.tr('planetSub'), style: const TextStyle(fontSize: 12, color: NsColors.sub)),
+                      Text(context.tr('planet'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: NsColors.ink)),
+                      Text(context.tr('planetSub'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: NsColors.sub)),
                     ]),
                   ),
                 ]),

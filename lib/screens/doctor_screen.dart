@@ -236,7 +236,13 @@ class _DoctorScreenState extends State<DoctorScreen> {
       child: Row(children: [
         Image.asset('assets/images/logo.png', width: 36),
         const SizedBox(width: 8),
-        const Expanded(child: Text('Fulla · médecin', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFFFFB3D4)))),
+        // « Fulla » en grand, « médecin » dessous : tient à côté des 5 boutons, même sur un petit téléphone
+        const Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Text('Fulla', maxLines: 1, style: TextStyle(fontSize: 20, height: 1.1, fontWeight: FontWeight.w900, color: Color(0xFFFFB3D4))),
+            Text('médecin', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: Color(0xFFD9C4E4))),
+          ]),
+        ),
         IconButton(
           tooltip: 'Plan de soin',
           onPressed: () => setState(() => _menu = _menu == 3 ? 6 : 3),
@@ -346,8 +352,10 @@ class _DoctorScreenState extends State<DoctorScreen> {
   }
 
   Widget _counter(String label, String value, IconData icon, Color color) {
+    final w = MediaQuery.sizeOf(context).width;
     return Container(
-      width: 230,
+      // téléphone : deux cartes par ligne, sur toute la largeur
+      width: w > 1000 ? 230 : ((w - 32 - 14) / 2).clamp(140.0, 230.0),
       padding: const EdgeInsets.all(16),
       decoration: _box(),
       child: Row(children: [

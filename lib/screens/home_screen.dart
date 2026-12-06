@@ -193,14 +193,18 @@ class HomeScreen extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Wrap(
                       alignment: WrapAlignment.center,
-                      spacing: wide ? 28 : 14,
-                      runSpacing: 10,
+                      spacing: wide ? 28 : 12,
+                      runSpacing: wide ? 10 : 16,
                       children: [
                         for (var i = 0; i < planets.length; i++)
                           Padding(
                             // petite vague : une planète sur deux plus basse
                             padding: EdgeInsets.only(top: i.isOdd ? 40 : 0),
-                            child: Reveal(delay: 150 + 120 * i, child: planets[i]),
+                            child: Reveal(
+                              delay: 150 + 120 * i,
+                              // téléphone : 2 colonnes régulières, les longues légendes passent sur deux lignes
+                              child: wide ? planets[i] : SizedBox(width: (box.maxWidth - 36) / 2, child: Center(child: planets[i])),
+                            ),
                           ),
                       ],
                     ),

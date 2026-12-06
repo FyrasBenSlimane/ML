@@ -220,9 +220,9 @@ class _FloatingPlanetState extends State<FloatingPlanet> with TickerProviderStat
                     ],
                   ),
                   child: Column(children: [
-                    Text(widget.label!, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: NsColors.ink)),
+                    Text(widget.label!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: NsColors.ink)),
                     if (widget.sublabel != null)
-                      Text(widget.sublabel!, style: const TextStyle(fontSize: 12, color: NsColors.sub)),
+                      Text(widget.sublabel!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: NsColors.sub)),
                   ]),
                 ),
               ],

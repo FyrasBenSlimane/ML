@@ -61,6 +61,7 @@ class _DayHeaderState extends State<DayHeader> with SingleTickerProviderStateMix
               DayScene.soin => day ? 'Planète Soin · on prend soin de toi' : 'Planète Soin · repose-toi bien',
               DayScene.hopital => day ? 'Hôpital régional · consultations' : 'Hôpital régional · garde de nuit',
             };
+            final narrow = MediaQuery.sizeOf(context).width < 600;
             return Stack(children: [
               Positioned.fill(child: CustomPaint(painter: _LandscapePainter(t, _c.value * 60, widget.scene))),
               // texte à gauche
@@ -83,10 +84,11 @@ class _DayHeaderState extends State<DayHeader> with SingleTickerProviderStateMix
                   ]),
                 ),
               ),
-              // étiquette à droite
+              // étiquette à droite (en bas sur téléphone : en haut, elle cacherait le bonjour)
               Positioned(
                 right: 16,
-                top: 16,
+                top: narrow ? null : 16,
+                bottom: narrow ? 12 : null,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                   decoration: BoxDecoration(color: Colors.white.withOpacity(0.8), borderRadius: BorderRadius.circular(18)),
