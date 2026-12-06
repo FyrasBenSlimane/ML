@@ -10,5 +10,7 @@ La patiente crée son espace avec son numéro de téléphone et un **code secret
 automatiquement), puis se connecte avec numéro + code secret. 5 erreurs de suite → bloqué 15 minutes.
 Un médecin ou une agente peut créer son compte directement depuis l'écran de connexion (« Créer un compte »).
 
-**Base déjà installée avant décembre 2026 ?** Importe aussi `maj_auth.sql` (une fois) dans phpMyAdmin.
+**Base déjà installée avant décembre 2026 ?** Rien à faire : `api.php` ajoute tout seul les colonnes manquantes
+au premier appel (`maj_auth.sql` reste là pour qui préfère le faire à la main). Après un `git pull`, recopie
+seulement `fulla_api/api.php` dans `C:\xampp\htdocs\fulla_api\` (garde ton `config.php`).
 Une patiente créée avant n'a pas encore de code secret : elle le choisit à sa prochaine connexion.
