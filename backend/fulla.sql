@@ -18,6 +18,7 @@ CREATE TABLE users (
   identifiant   VARCHAR(80)  NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
   nom           VARCHAR(120) NOT NULL,
+  service       VARCHAR(120) NOT NULL DEFAULT '',  -- service / centre de santé
   created_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -27,6 +28,9 @@ CREATE TABLE patients (
   first_name  VARCHAR(80)  DEFAULT '',
   village     VARCHAR(120) DEFAULT '',
   language    VARCHAR(40)  DEFAULT 'Arabe tunisien',
+  pin_hash    VARCHAR(255) NULL,                 -- code secret à 4 chiffres (haché)
+  pin_fails   INT NOT NULL DEFAULT 0,            -- erreurs de suite (5 → bloqué 15 min)
+  pin_locked_until DATETIME NULL,
   created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 

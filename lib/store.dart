@@ -170,12 +170,93 @@ class FullaStore extends ChangeNotifier {
   Future<String?> loginStaff(String identifiant, String password, String role) async {
     final r = await Api.post('login_staff', {'identifiant': identifiant, 'password': password, 'role': role});
     if (r == null) {
+      if (Api.online) return _serverError;
       staff = {'nom': 'Mode hors ligne', 'role': role};
+      offlineDemo = true;
       return null;
     }
     if (r['ok'] != true) return '${r['error'] ?? 'Connexion refusée'}';
     staff = Map<String, dynamic>.from(r['user'] as Map);
+    offlineDemo = false;
     return null;
+  }
+
+  /// Vrai quand la dernière connexion s'est faite sans le serveur (XAMPP éteint) : mode démo hors ligne.
+  bool offlineDemo = false;
+
+  /// Vrai quand la patiente vient de choisir son code secret (fiche créée avant les codes secrets).
+  bool pinJustSet = false;
+
+  static const _serverError = 'Le serveur Fulla a répondu par une erreur. Si la base date d’avant décembre 2026, '
+      'importe backend/maj_auth.sql dans phpMyAdmin.';
+
+  /// Inscription de la patiente avec son code secret à 4 chiffres. Renvoie null si c'est bon,
+  /// sinon (code, message) avec code = exists · invalid · server.
+  Future<(String, String)?> signupPatient(String phone,
+      {required String firstName, required String village, required String language, required String pin}) async {
+    final uid = uidFor(phone);
+    final r = await Api.post('patient_signup',
+        {'uid': uid, 'phone': phone, 'first_name': firstName, 'village': village, 'language': language, 'pin': pin});
+    if (r == null) {
+      if (Api.online) return ('server', _serverError);
+      _offlinePatient(phone, firstName: firstName, village: village, language: language);
+      return null;
+    }
+    if (r['ok'] != true) return ('${r['code'] ?? 'server'}', '${r['error'] ?? 'Inscription refusée'}');
+    _enterPatient(r);
+    return null;
+  }
+
+  /// Connexion de la patiente : téléphone + code secret. Renvoie null si c'est bon,
+  /// sinon (code, message) avec code = unknown · wrong · locked · invalid · server.
+  Future<(String, String)?> loginPatientPin(String phone, String pin) async {
+    final r = await Api.post('patient_login', {'uid': uidFor(phone), 'pin': pin});
+    if (r == null) {
+      if (Api.online) return ('server', _serverError);
+      _offlinePatient(phone);
+      return null;
+    }
+    if (r['ok'] != true) return ('${r['code'] ?? 'server'}', '${r['error'] ?? 'Connexion refusée'}');
+    _enterPatient(r);
+    return null;
+  }
+
+  /// Création d'un compte agente / médecin (immédiate). Renvoie null si c'est bon, sinon (code, message).
+  Future<(String, String)?> signupStaff(
+      {required String role, required String email, required String password, required String name, required String service}) async {
+    final r = await Api.post('staff_signup', {'role': role, 'identifiant': email, 'password': password, 'nom': name, 'service': service});
+    if (r == null) {
+      if (Api.online) return ('server', _serverError);
+      staff = {'nom': name, 'role': role, 'service': service};
+      offlineDemo = true;
+      return null;
+    }
+    if (r['ok'] != true) return ('${r['code'] ?? 'server'}', '${r['error'] ?? 'Création refusée'}');
+    staff = Map<String, dynamic>.from(r['user'] as Map);
+    offlineDemo = false;
+    return null;
+  }
+
+  void _enterPatient(Map<String, dynamic> r) {
+    final p = Map<String, dynamic>.from(r['patient'] as Map);
+    _merge(p);
+    currentUid = p['uid'] as String;
+    pinJustSet = r['new_pin'] == true;
+    offlineDemo = false;
+    notifyListeners();
+  }
+
+  /// Serveur éteint : on entre quand même (démo), la fiche reste dans l'app.
+  void _offlinePatient(String phone, {String? firstName, String? village, String? language}) {
+    final uid = uidFor(phone);
+    final p = _byUid.putIfAbsent(uid, () => PatientRecord(uid: uid, phone: phone));
+    if (firstName != null && firstName.isNotEmpty) p.firstName = firstName;
+    if (village != null && village.isNotEmpty) p.village = village;
+    if (language != null) p.language = language;
+    currentUid = uid;
+    pinJustSet = false;
+    offlineDemo = true;
+    notifyListeners();
   }
 
   PatientRecord? get current => currentUid == null ? null : _byUid[currentUid];
@@ -322,6 +403,8 @@ class FullaStore extends ChangeNotifier {
   void logout() {
     currentUid = null;
     staff = null;
+    offlineDemo = false;
+    pinJustSet = false;
     notifyListeners();
   }
 

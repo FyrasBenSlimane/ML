@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../session.dart';
@@ -9,7 +10,9 @@ import '../theme.dart';
 import '../widgets/effects.dart';
 import '../widgets/fx3d.dart';
 
-/// Premier écran : logo Fulla + connexion / inscription, avec choix du rôle (patiente ou médecin).
+/// Premier écran : logo Fulla + connexion / inscription, avec choix du rôle (patiente, agente ou médecin).
+/// Patiente : téléphone + code secret à 4 chiffres. Agente / médecin : e-mail + mot de passe (compte créé tout de suite).
+/// Les erreurs s'affichent sous le champ concerné ; si le serveur est éteint, on entre en mode démo hors ligne.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -24,77 +27,154 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
   Role _role = Role.patiente;
   bool _signup = false;
   bool _consent = false;
-  bool _codeSent = false;
   String _lang = 'Arabe tunisien';
   final _phone = TextEditingController();
   final _first = TextEditingController();
   final _village = TextEditingController();
+  final _pin = TextEditingController();
+  final _pin2 = TextEditingController();
+  final _name = TextEditingController();
+  final _service = TextEditingController();
   final _ident = TextEditingController();
   final _pass = TextEditingController();
+  final _pass2 = TextEditingController();
   bool _busy = false;
+
+  /// Erreur par champ (clé = nom du champ), et erreur générale (serveur, compte bloqué…).
+  Map<String, String> _err = {};
+  String? _general;
+
+  /// Le numéro n'a pas encore d'espace : on propose de le créer.
+  bool _unknownPhone = false;
 
   @override
   void dispose() {
     _float.dispose();
     _petals.dispose();
-    _phone.dispose();
-    _first.dispose();
-    _village.dispose();
-    _ident.dispose();
-    _pass.dispose();
+    for (final c in [_phone, _first, _village, _pin, _pin2, _name, _service, _ident, _pass, _pass2]) {
+      c.dispose();
+    }
     super.dispose();
   }
 
   static const _roles = [
-    (Role.patiente, 'Patiente', 'je remplis mon formulaire moi-même', Icons.favorite_rounded, Color(0xFFFF5FA2)),
+    (Role.patiente, 'Patiente', 'mon espace santé', Icons.favorite_rounded, Color(0xFFFF5FA2)),
+    (Role.agente, 'Agente', 'je visite les villages', Icons.volunteer_activism_rounded, Color(0xFF2FA58A)),
     (Role.medecin, 'Médecin', 'je décide et j’oriente', Icons.medical_services_rounded, Color(0xFF6E8FD8)),
   ];
 
+  static const _langs = ['Arabe tunisien', 'Français'];
+
+  void _mode({bool? signup, Role? role}) => setState(() {
+        _signup = signup ?? _signup;
+        _role = role ?? _role;
+        _err = {};
+        _general = null;
+        _unknownPhone = false;
+      });
+
+  static int _digits(String s) => s.replaceAll(RegExp(r'[^0-9]'), '').length;
+
+  /// Un code trop facile à deviner (0000, 1111, 1234, 4321…) est refusé à l'inscription.
+  static bool _easyPin(String p) => RegExp(r'^(\d)\1{3}$').hasMatch(p) || '0123456789'.contains(p) || '9876543210'.contains(p);
+
+  /// Vérifie les champs avant d'appeler le serveur. Renvoie les erreurs par champ.
+  Map<String, String> _check() {
+    final e = <String, String>{};
+    if (_role == Role.patiente) {
+      if (_signup && _first.text.trim().isEmpty) e['first'] = 'Écris ton prénom.';
+      if (_digits(_phone.text) < 8) e['phone'] = 'Écris ton numéro de téléphone (8 chiffres).';
+      if (!RegExp(r'^\d{4}$').hasMatch(_pin.text)) {
+        e['pin'] = 'Le code secret a 4 chiffres.';
+      } else if (_signup && _easyPin(_pin.text)) {
+        e['pin'] = 'Trop facile à deviner : choisis un autre code.';
+      }
+      if (_signup && e['pin'] == null && _pin2.text != _pin.text) e['pin2'] = 'Les deux codes ne sont pas pareils.';
+      if (_signup && !_consent) e['consent'] = 'Coche la case pour continuer.';
+    } else {
+      if (_signup && _name.text.trim().isEmpty) e['name'] = 'Écris votre nom et prénom.';
+      if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(_ident.text.trim())) e['ident'] = 'Écris une adresse e-mail valide.';
+      if (_signup ? _pass.text.length < 8 : _pass.text.isEmpty) {
+        e['pass'] = _signup ? 'Au moins 8 caractères.' : 'Écris votre mot de passe.';
+      }
+      if (_signup && e['pass'] == null && _pass2.text != _pass.text) e['pass2'] = 'Les deux mots de passe ne sont pas pareils.';
+    }
+    return e;
+  }
+
   Future<void> _submit() async {
     if (_busy) return;
-    if (_signup && _role != Role.patiente) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        backgroundColor: NsColors.ink,
-        content: Text('Demande envoyée · votre compte sera créé par l’hôpital.'),
-      ));
-      setState(() => _signup = false);
-      return;
-    }
-    if (_signup && !_consent) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        backgroundColor: NsColors.pink,
-        content: Text('Coche la case d’accord pour continuer.'),
-      ));
-      return;
-    }
+    final e = _check();
+    setState(() {
+      _err = e;
+      _general = null;
+      _unknownPhone = false;
+    });
+    if (e.isNotEmpty) return;
+    setState(() => _busy = true);
+    final store = FullaStore.instance;
+    final role = _role == Role.agente ? 'agente' : 'medecin';
+    (String, String)? fail;
     if (_role == Role.patiente) {
-      if (_phone.text.replaceAll(RegExp(r'[^0-9]'), '').length < 6) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          backgroundColor: NsColors.pink,
-          content: Text('Écris ton numéro de téléphone (au moins 6 chiffres).'),
-        ));
-        return;
-      }
-      FullaStore.instance.loginPatient(
-        _phone.text,
-        firstName: _signup ? _first.text.trim() : null,
-        village: _signup ? _village.text.trim() : null,
-        language: _signup ? _lang : null,
-      );
+      fail = _signup
+          ? await store.signupPatient(_phone.text.trim(),
+              firstName: _first.text.trim(), village: _village.text.trim(), language: _lang, pin: _pin.text)
+          : await store.loginPatientPin(_phone.text.trim(), _pin.text);
+    } else if (_signup) {
+      fail = await store.signupStaff(
+          role: role, email: _ident.text.trim(), password: _pass.text, name: _name.text.trim(), service: _service.text.trim());
     } else {
-      // agente / médecin : vérification dans la base (table users)
-      setState(() => _busy = true);
-      final err = await FullaStore.instance.loginStaff(_ident.text.trim(), _pass.text, _role == Role.agente ? 'agente' : 'medecin');
-      if (!mounted) return;
-      setState(() => _busy = false);
-      if (err != null) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: NsColors.pink, content: Text(err)));
-        return;
-      }
+      final msg = await store.loginStaff(_ident.text.trim(), _pass.text, role);
+      if (msg != null) fail = ('wrong', msg);
     }
     if (!mounted) return;
+    setState(() => _busy = false);
+    if (fail != null) {
+      final (code, msg) = fail;
+      setState(() {
+        switch (code) {
+          case 'unknown':
+            _err = {'phone': msg};
+            _unknownPhone = true;
+          case 'wrong' when _role == Role.patiente:
+            _err = {'pin': msg};
+            _pin.clear();
+          case 'wrong':
+            _err = {'pass': msg};
+          case 'exists' when _role == Role.patiente:
+            _err = {'phone': msg};
+          case 'exists':
+            _err = {'ident': msg};
+          default:
+            _general = msg;
+        }
+      });
+      return;
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    if (store.offlineDemo) {
+      messenger.showSnackBar(const SnackBar(
+        backgroundColor: NsColors.doubt,
+        duration: Duration(seconds: 6),
+        content: Text('Serveur Fulla injoignable · mode démo hors ligne. Les réponses seront envoyées dès son retour.'),
+      ));
+    } else if (store.pinJustSet) {
+      messenger.showSnackBar(const SnackBar(backgroundColor: NsColors.ok, content: Text('Ton code secret est enregistré 🔒 Garde-le pour toi.')));
+    }
     openSession(context, _role);
   }
+
+  void _forgotPin() => showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Code secret oublié ?'),
+          content: const Text(
+              'Pas de souci 💗 Demande à ton agente de santé ou au centre de santé de remettre ton code à zéro. '
+              'À ta prochaine connexion, tu choisiras un nouveau code.',
+              style: TextStyle(height: 1.45)),
+          actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('D’accord'))],
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -107,29 +187,29 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
           Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: PetalsPainter(_petals, opacity: 0.45)))),
           Positioned.fill(
             child: SafeArea(
-            child: LayoutBuilder(builder: (context, box) {
-              final wide = box.maxWidth > 900;
-              final card = Reveal(
-                delay: 250,
-                child: ClayCard(padding: EdgeInsets.all(wide ? 32 : 22), radius: 34, lift: false, child: _form()),
-              );
-              if (wide) {
-                return Row(children: [
-                  Expanded(flex: 11, child: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(40), child: _hero(true)))),
-                  Expanded(flex: 9, child: Center(child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(16, 32, 48, 32), child: card))),
-                ]);
-              }
-              return SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 480),
-                    child: Column(children: [_hero(false), const SizedBox(height: 18), card]),
+              child: LayoutBuilder(builder: (context, box) {
+                final wide = box.maxWidth > 900;
+                final card = Reveal(
+                  delay: 250,
+                  child: ClayCard(padding: EdgeInsets.all(wide ? 32 : 20), radius: 34, lift: false, child: AutofillGroup(child: _form())),
+                );
+                if (wide) {
+                  return Row(children: [
+                    Expanded(flex: 11, child: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(40), child: _hero(true)))),
+                    Expanded(flex: 9, child: Center(child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(16, 32, 48, 32), child: card))),
+                  ]);
+                }
+                return SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 480),
+                      child: Column(children: [_hero(false), const SizedBox(height: 18), card]),
+                    ),
                   ),
-                ),
-              );
-            }),
-          ),
+                );
+              }),
+            ),
           ),
         ]),
       ),
@@ -190,34 +270,37 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
     );
   }
 
-  /// Choix du rôle dans la carte : deux pastilles.
+  /// Choix du rôle dans la carte : trois pastilles.
   Widget _roleSwitch() => Row(children: [
         for (var i = 0; i < _roles.length; i++) ...[
-          if (i > 0) const SizedBox(width: 10),
+          if (i > 0) const SizedBox(width: 8),
           Expanded(
-            child: GestureDetector(
-              onTap: () => setState(() {
-                _role = _roles[i].$1;
-                _codeSent = false;
-              }),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 220),
-                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(22),
-                  color: _role == _roles[i].$1 ? _roles[i].$5 : Colors.white,
-                  border: Border.all(color: _role == _roles[i].$1 ? _roles[i].$5 : const Color(0xFFF0D6E4), width: 2),
-                  boxShadow: _role == _roles[i].$1 ? [BoxShadow(color: _roles[i].$5.withOpacity(0.35), blurRadius: 14, offset: const Offset(0, 6))] : const [],
+            child: Semantics(
+              button: true,
+              selected: _role == _roles[i].$1,
+              label: _roles[i].$2,
+              child: GestureDetector(
+                onTap: () => _mode(role: _roles[i].$1),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 6),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(22),
+                    color: _role == _roles[i].$1 ? _roles[i].$5 : Colors.white,
+                    border: Border.all(color: _role == _roles[i].$1 ? _roles[i].$5 : const Color(0xFFF0D6E4), width: 2),
+                    boxShadow: _role == _roles[i].$1 ? [BoxShadow(color: _roles[i].$5.withValues(alpha: 0.35), blurRadius: 14, offset: const Offset(0, 6))] : const [],
+                  ),
+                  child: Column(children: [
+                    Icon(_roles[i].$4, color: _role == _roles[i].$1 ? Colors.white : _roles[i].$5, size: 24),
+                    const SizedBox(height: 4),
+                    Text(_roles[i].$2,
+                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: _role == _roles[i].$1 ? Colors.white : NsColors.ink)),
+                    Text(_roles[i].$3,
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        style: TextStyle(fontSize: 10.5, height: 1.2, color: _role == _roles[i].$1 ? Colors.white.withValues(alpha: 0.9) : NsColors.sub)),
+                  ]),
                 ),
-                child: Column(children: [
-                  Icon(_roles[i].$4, color: _role == _roles[i].$1 ? Colors.white : _roles[i].$5, size: 26),
-                  const SizedBox(height: 4),
-                  Text(_roles[i].$2,
-                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: _role == _roles[i].$1 ? Colors.white : NsColors.ink)),
-                  Text(_roles[i].$3,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 11, color: _role == _roles[i].$1 ? Colors.white.withOpacity(0.9) : NsColors.sub)),
-                ]),
               ),
             ),
           ),
@@ -234,8 +317,8 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
           padding: const EdgeInsets.all(5),
           decoration: insetDecoration(color: const Color(0xFFFBE3EE)),
           child: Row(children: [
-            _tab('Se connecter', !_signup, () => setState(() => _signup = false)),
-            _tab('Créer un compte', _signup, () => setState(() => _signup = true)),
+            _tab('Se connecter', !_signup, () => _mode(signup: false)),
+            _tab('Créer un compte', _signup, () => _mode(signup: true)),
           ]),
         ),
         const SizedBox(height: 18),
@@ -244,83 +327,141 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
         Text(
           switch (_role) {
             Role.patiente => _signup ? 'Bienvenue parmi nous' : 'Bon retour !',
-            Role.agente => _signup ? 'Demande d’accès agente' : 'Espace agente de santé',
-            Role.medecin => _signup ? 'Demande d’accès médecin' : 'Espace médecin',
+            Role.agente => _signup ? 'Nouveau compte agente' : 'Espace agente de santé',
+            Role.medecin => _signup ? 'Nouveau compte médecin' : 'Espace médecin',
           },
           style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: NsColors.ink),
         ),
         const SizedBox(height: 4),
         Text(
           isPatient
-              ? 'Pas besoin de mot de passe. Ton numéro te donne ton code Fulla.'
-              : (_signup ? 'Les comptes sont créés par l’hôpital après vérification.' : 'Connecte-toi avec ton identifiant.'),
+              ? (_signup ? 'Choisis un code secret à 4 chiffres : il protège ton espace.' : 'Ton numéro et ton code secret à 4 chiffres.')
+              : (_signup ? 'Votre compte est prêt tout de suite.' : 'Connectez-vous avec votre e-mail.'),
           style: const TextStyle(fontSize: 14, color: NsColors.sub),
         ),
         const SizedBox(height: 20),
         if (isPatient) ..._patientFields() else ..._staffFields(),
+        if (_general != null) ...[
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: const Color(0xFFFFEEF3), borderRadius: BorderRadius.circular(16), border: Border.all(color: NsColors.alert.withValues(alpha: 0.4))),
+            child: Row(children: [
+              const Icon(Icons.error_outline_rounded, color: NsColors.alert),
+              const SizedBox(width: 10),
+              Expanded(child: Text(_general!, style: const TextStyle(color: NsColors.ink, fontSize: 13.5, height: 1.35))),
+            ]),
+          ),
+        ],
         const SizedBox(height: 20),
         Pill3D(
           width: double.infinity,
           height: 58,
-          onTap: _submit,
-          child: Text(
-            _signup ? (isPatient ? 'Créer mon espace' : 'Envoyer la demande') : 'Entrer',
-            style: const TextStyle(fontSize: 17),
-          ),
+          onTap: _busy ? null : _submit,
+          child: _busy
+              ? const SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 3, color: Colors.white))
+              : Text(_signup ? (isPatient ? 'Créer mon espace' : 'Créer mon compte') : 'Entrer', style: const TextStyle(fontSize: 17)),
         ),
         const SizedBox(height: 14),
-        Text(isPatient ? 'Tes données sont gardées dans la base Fulla, liées à ton code.' : 'Compte de démo : medecin@fulla.tn · mot de passe fulla2026',
-            textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, color: NsColors.sub)),
+        Text(
+            isPatient
+                ? 'Ton code secret reste à toi : personne d’autre ne le voit, même pas le médecin.'
+                : 'Comptes de démo : medecin@fulla.tn · agente@fulla.tn · mot de passe fulla2026',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 11, color: NsColors.sub)),
       ]),
     );
   }
 
   List<Widget> _patientFields() => [
         if (_signup) ...[
-          _field('Prénom', Icons.person_rounded, controller: _first),
+          _field('first', 'Prénom', Icons.person_rounded, controller: _first, autofill: AutofillHints.givenName),
           const SizedBox(height: 12),
         ],
-        Row(children: [
-          Expanded(child: _field('Numéro de téléphone', Icons.phone_rounded, keyboard: TextInputType.phone, controller: _phone)),
-          if (!_signup) ...[
-            const SizedBox(width: 8),
-            TextButton(
-              onPressed: () => setState(() => _codeSent = true),
-              child: Text(_codeSent ? 'Renvoyer' : 'Recevoir le code', style: const TextStyle(color: NsColors.pink, fontWeight: FontWeight.w700)),
+        _field('phone', 'Numéro de téléphone', Icons.phone_rounded,
+            keyboard: TextInputType.phone,
+            controller: _phone,
+            autofill: AutofillHints.telephoneNumber,
+            format: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ]'))]),
+        if (_unknownPhone)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              onPressed: () => _mode(signup: true),
+              icon: const Icon(Icons.add_circle_rounded, color: NsColors.pink),
+              label: const Text('Créer mon espace avec ce numéro', style: TextStyle(color: NsColors.pink, fontWeight: FontWeight.w800)),
             ),
-          ],
-        ]),
-        if (!_signup && _codeSent) ...[
-          const SizedBox(height: 12),
-          _field('Code reçu par SMS', Icons.sms_rounded, keyboard: TextInputType.number),
-        ],
+          ),
         if (_signup) ...[
           const SizedBox(height: 12),
-          _field('Village', Icons.home_rounded, controller: _village),
-          const SizedBox(height: 8),
+          _field('village', 'Village (facultatif)', Icons.home_rounded, controller: _village, autofill: AutofillHints.addressCity),
+          const SizedBox(height: 12),
+          _langPicker(),
+        ],
+        const SizedBox(height: 12),
+        _field('pin', _signup ? 'Choisis ton code secret (4 chiffres)' : 'Code secret (4 chiffres)', Icons.lock_rounded,
+            controller: _pin, pin: true, last: !_signup),
+        if (_signup) ...[
+          const SizedBox(height: 12),
+          _field('pin2', 'Écris-le encore une fois', Icons.lock_outline_rounded, controller: _pin2, pin: true, last: true),
+          const SizedBox(height: 4),
           CheckboxListTile(
             contentPadding: EdgeInsets.zero,
             controlAffinity: ListTileControlAffinity.leading,
             activeColor: NsColors.pink,
             value: _consent,
-            onChanged: (v) => setState(() => _consent = v ?? false),
+            onChanged: (v) => setState(() {
+              _consent = v ?? false;
+              _err.remove('consent');
+            }),
             title: const Text('J’accepte que mes réponses soient lues par un médecin.', style: TextStyle(fontSize: 13, color: NsColors.ink)),
+            subtitle: _err['consent'] == null ? null : Text(_err['consent']!, style: const TextStyle(color: NsColors.alert, fontSize: 12)),
           ),
-        ],
+        ] else
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton(onPressed: _forgotPin, child: const Text('Code secret oublié ?', style: TextStyle(color: NsColors.sub))),
+          ),
       ];
+
+  /// La langue dans laquelle la patiente préfère qu'on lui parle (gardée dans sa fiche).
+  Widget _langPicker() => Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        const Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.translate_rounded, color: NsColors.pink, size: 20),
+          SizedBox(width: 8),
+          Text('Langue', style: TextStyle(color: NsColors.sub, fontWeight: FontWeight.w700)),
+        ]),
+        for (final l in _langs)
+          ChoiceChip(
+            label: Text(l),
+            selected: _lang == l,
+            selectedColor: NsColors.pinkSoft,
+            onSelected: (_) => setState(() => _lang = l),
+          ),
+      ]);
 
   List<Widget> _staffFields() => [
         if (_signup) ...[
-          _field('Nom et prénom', Icons.badge_rounded),
+          _field('name', 'Nom et prénom', Icons.badge_rounded, controller: _name, autofill: AutofillHints.name),
           const SizedBox(height: 12),
-          _field(_role == Role.medecin ? 'Service / hôpital' : 'Centre de santé', Icons.local_hospital_rounded),
+          _field('service', _role == Role.medecin ? 'Service / hôpital' : 'Centre de santé', Icons.local_hospital_rounded, controller: _service),
           const SizedBox(height: 12),
-          _field('E-mail professionnel', Icons.mail_rounded, keyboard: TextInputType.emailAddress),
-        ] else ...[
-          _field('Identifiant ou e-mail', Icons.person_rounded, keyboard: TextInputType.emailAddress, controller: _ident),
+        ],
+        _field('ident', 'E-mail', Icons.mail_rounded, keyboard: TextInputType.emailAddress, controller: _ident, autofill: AutofillHints.email),
+        const SizedBox(height: 12),
+        _field('pass', _signup ? 'Mot de passe (8 caractères ou plus)' : 'Mot de passe', Icons.lock_rounded,
+            obscure: !_showPass,
+            controller: _pass,
+            autofill: _signup ? AutofillHints.newPassword : AutofillHints.password,
+            last: !_signup,
+            suffix: IconButton(
+                tooltip: _showPass ? 'Cacher' : 'Afficher',
+                icon: Icon(_showPass ? Icons.visibility_off_rounded : Icons.visibility_rounded, color: NsColors.sub),
+                onPressed: () => setState(() => _showPass = !_showPass))),
+        if (_signup) ...[
           const SizedBox(height: 12),
-          _field('Mot de passe', Icons.lock_rounded, obscure: !_showPass, controller: _pass,
-              suffix: IconButton(icon: Icon(_showPass ? Icons.visibility_off_rounded : Icons.visibility_rounded, color: NsColors.sub), onPressed: () => setState(() => _showPass = !_showPass))),
+          _field('pass2', 'Écrivez-le encore une fois', Icons.lock_outline_rounded,
+              obscure: !_showPass, controller: _pass2, autofill: AutofillHints.newPassword, last: true),
         ],
       ];
 
@@ -343,20 +484,44 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
         ),
       );
 
-  Widget _field(String hint, IconData icon, {bool obscure = false, TextInputType? keyboard, TextEditingController? controller, Widget? suffix}) => TextField(
-        controller: controller,
-        obscureText: obscure,
-        keyboardType: keyboard,
-        decoration: InputDecoration(
-          hintText: hint,
-          prefixIcon: Icon(icon, color: NsColors.pink),
-          suffixIcon: suffix,
-          filled: true,
-          fillColor: const Color(0xFFFFFBFD),
-          contentPadding: const EdgeInsets.symmetric(vertical: 16),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: const BorderSide(color: Color(0xFFF3D2E3))),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: const BorderSide(color: Color(0xFFF3D2E3), width: 2)),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: const BorderSide(color: NsColors.pink, width: 2)),
-        ),
-      );
+  /// Un champ du formulaire. [key] relie le champ à son message d'erreur ; [pin] = 4 chiffres cachés ;
+  /// [last] = Entrée valide le formulaire.
+  Widget _field(String key, String hint, IconData icon,
+      {bool obscure = false,
+      bool pin = false,
+      bool last = false,
+      TextInputType? keyboard,
+      required TextEditingController controller,
+      String? autofill,
+      List<TextInputFormatter>? format,
+      Widget? suffix}) {
+    final error = _err[key];
+    return TextField(
+      controller: controller,
+      obscureText: obscure || pin,
+      keyboardType: pin ? TextInputType.number : keyboard,
+      textInputAction: last ? TextInputAction.done : TextInputAction.next,
+      onSubmitted: last ? (_) => _submit() : null,
+      onChanged: error == null ? null : (_) => setState(() => _err.remove(key)),
+      autofillHints: autofill == null ? null : [autofill],
+      inputFormatters: pin ? [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)] : format,
+      style: pin ? const TextStyle(letterSpacing: 8, fontWeight: FontWeight.w800) : null,
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: pin ? const TextStyle(letterSpacing: 0, fontWeight: FontWeight.w400) : null,
+        errorText: error,
+        errorMaxLines: 2,
+        prefixIcon: Icon(icon, color: error == null ? NsColors.pink : NsColors.alert),
+        suffixIcon: suffix,
+        filled: true,
+        fillColor: const Color(0xFFFFFBFD),
+        contentPadding: const EdgeInsets.symmetric(vertical: 16),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: const BorderSide(color: Color(0xFFF3D2E3))),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: const BorderSide(color: Color(0xFFF3D2E3), width: 2)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: const BorderSide(color: NsColors.pink, width: 2)),
+        errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: const BorderSide(color: NsColors.alert, width: 2)),
+        focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: const BorderSide(color: NsColors.alert, width: 2)),
+      ),
+    );
+  }
 }

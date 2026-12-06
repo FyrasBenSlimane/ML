@@ -36,6 +36,7 @@ try {
 function patient_full(PDO $db, string $uid): ?array {
     $st = $db->prepare('SELECT * FROM patients WHERE uid = ?'); $st->execute([$uid]);
     $p = $st->fetch(); if (!$p) return null;
+    unset($p['pin_hash'], $p['pin_fails'], $p['pin_locked_until']);      // le code secret ne sort jamais
 
     $st = $db->prepare('SELECT question, answer, created_at FROM answers WHERE uid = ? ORDER BY id'); $st->execute([$uid]);
     $p['answers'] = $st->fetchAll();
@@ -84,6 +85,65 @@ switch ($action) {
         $lang = $b['language'] ?? '';
         $st->execute([$b['uid'], $b['phone'], $b['first_name'] ?? '', $b['village'] ?? '', $lang ?: 'Arabe tunisien', $lang]);
         out(['ok' => true, 'patient' => patient_full($db, $b['uid'])]);
+
+    case 'patient_signup':                   // { uid, phone, first_name, village?, language?, pin }
+        need($b, ['uid', 'phone', 'first_name', 'pin']);
+        if (!preg_match('/^\d{4}$/', (string)$b['pin'])) out(['ok' => false, 'code' => 'invalid', 'error' => 'Le code secret a 4 chiffres.'], 400);
+        $st = $db->prepare('SELECT uid, pin_hash FROM patients WHERE uid = ? OR phone = ?'); $st->execute([$b['uid'], $b['phone']]);
+        $old = $st->fetch();
+        if ($old && $old['pin_hash'] !== null)
+            out(['ok' => false, 'code' => 'exists', 'error' => 'Ce numéro a déjà un espace Fulla : connecte-toi.'], 409);
+        $hash = password_hash((string)$b['pin'], PASSWORD_DEFAULT);
+        $lang = ($b['language'] ?? '') ?: 'Arabe tunisien';
+        if ($old) {                          // fiche créée avant (par l'agente, ou avant les codes secrets)
+            $st = $db->prepare('UPDATE patients SET first_name = ?, village = ?, language = ?, pin_hash = ?, pin_fails = 0 WHERE uid = ?');
+            $st->execute([$b['first_name'], $b['village'] ?? '', $lang, $hash, $old['uid']]);
+            $uid = $old['uid'];
+        } else {
+            $st = $db->prepare('INSERT INTO patients (uid, phone, first_name, village, language, pin_hash) VALUES (?, ?, ?, ?, ?, ?)');
+            $st->execute([$b['uid'], $b['phone'], $b['first_name'], $b['village'] ?? '', $lang, $hash]);
+            $uid = $b['uid'];
+        }
+        out(['ok' => true, 'patient' => patient_full($db, $uid)]);
+
+    case 'patient_login':                    // { uid, pin } — uid calculé depuis le téléphone
+        need($b, ['uid', 'pin']);
+        $st = $db->prepare('SELECT uid, pin_hash, pin_fails, TIMESTAMPDIFF(SECOND, NOW(), pin_locked_until) AS wait
+                            FROM patients WHERE uid = ?');
+        $st->execute([$b['uid']]);
+        $p = $st->fetch();
+        if (!$p) out(['ok' => false, 'code' => 'unknown', 'error' => 'Aucun espace Fulla avec ce numéro.'], 404);
+        if ($p['wait'] !== null && (int)$p['wait'] > 0)
+            out(['ok' => false, 'code' => 'locked', 'error' => 'Trop d’essais. Réessaie dans ' . intdiv((int)$p['wait'] + 59, 60) . ' minutes.'], 423);
+        if ($p['pin_hash'] === null) {       // fiche d'avant les codes secrets : ce code devient le sien
+            if (!preg_match('/^\d{4}$/', (string)$b['pin'])) out(['ok' => false, 'code' => 'invalid', 'error' => 'Le code secret a 4 chiffres.'], 400);
+            $db->prepare('UPDATE patients SET pin_hash = ?, pin_fails = 0 WHERE uid = ?')->execute([password_hash((string)$b['pin'], PASSWORD_DEFAULT), $p['uid']]);
+            out(['ok' => true, 'new_pin' => true, 'patient' => patient_full($db, $p['uid'])]);
+        }
+        if (!password_verify((string)$b['pin'], $p['pin_hash'])) {
+            $fails = (int)$p['pin_fails'] + 1;
+            if ($fails >= 5) {
+                $db->prepare('UPDATE patients SET pin_fails = 0, pin_locked_until = DATE_ADD(NOW(), INTERVAL 15 MINUTE) WHERE uid = ?')->execute([$p['uid']]);
+                out(['ok' => false, 'code' => 'locked', 'error' => 'Trop d’essais. Réessaie dans 15 minutes.'], 423);
+            }
+            $db->prepare('UPDATE patients SET pin_fails = ? WHERE uid = ?')->execute([$fails, $p['uid']]);
+            out(['ok' => false, 'code' => 'wrong', 'left' => 5 - $fails,
+                 'error' => 'Code secret incorrect. Encore ' . (5 - $fails) . ' essai' . (5 - $fails > 1 ? 's' : '') . '.'], 401);
+        }
+        $db->prepare('UPDATE patients SET pin_fails = 0, pin_locked_until = NULL WHERE uid = ?')->execute([$p['uid']]);
+        out(['ok' => true, 'patient' => patient_full($db, $p['uid'])]);
+
+    case 'staff_signup':                     // { role, identifiant, password, nom, service? }
+        need($b, ['role', 'identifiant', 'password', 'nom']);
+        if (!in_array($b['role'], ['agente', 'medecin'], true)) out(['ok' => false, 'code' => 'invalid', 'error' => 'Rôle inconnu.'], 400);
+        if (!filter_var($b['identifiant'], FILTER_VALIDATE_EMAIL)) out(['ok' => false, 'code' => 'invalid', 'error' => 'E-mail invalide.'], 400);
+        if (strlen((string)$b['password']) < 8) out(['ok' => false, 'code' => 'invalid', 'error' => 'Mot de passe : 8 caractères au moins.'], 400);
+        $st = $db->prepare('SELECT id FROM users WHERE identifiant = ?'); $st->execute([$b['identifiant']]);
+        if ($st->fetch()) out(['ok' => false, 'code' => 'exists', 'error' => 'Un compte existe déjà avec cet e-mail : connecte-toi.'], 409);
+        $db->prepare('INSERT INTO users (role, identifiant, password_hash, nom, service) VALUES (?, ?, ?, ?, ?)')
+           ->execute([$b['role'], $b['identifiant'], password_hash((string)$b['password'], PASSWORD_DEFAULT), $b['nom'], $b['service'] ?? '']);
+        out(['ok' => true, 'user' => ['id' => (int)$db->lastInsertId(), 'role' => $b['role'], 'identifiant' => $b['identifiant'],
+                                      'nom' => $b['nom'], 'service' => $b['service'] ?? '']]);
 
     case 'login_staff':                      // { identifiant, password, role }
         need($b, ['identifiant', 'password', 'role']);
