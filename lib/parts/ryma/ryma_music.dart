@@ -1,11 +1,11 @@
 import 'package:flutter/widgets.dart';
 
-import 'ryma_music_stub.dart' if (dart.library.js_interop) 'ryma_music_web.dart' as impl;
+import 'ryma_music_io.dart' if (dart.library.js_interop) 'ryma_music_web.dart' as impl;
 
 /// RYMA'S PART — the Pinky Promise lullaby: an original music-box + harp loop, synthesised by
 /// ml/ryma/compose_lullaby.py (no licence issue). Only inside Ryma's part (RymaMusicScope), ON by default;
 /// the switch in « Moi » mutes it. Browsers allow sound only after a tap: if refused, it starts on the first tap.
-/// Web: the browser's own <audio>, no extra package.
+/// Web: the browser's own <audio>; phones: the audioplayers package (ryma_music_io.dart).
 class RymaMusic {
   RymaMusic._();
 
