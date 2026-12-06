@@ -11,6 +11,8 @@ extension type _Audio._(JSObject _) implements JSObject {
   external set loop(bool value);
   external double get volume;
   external set volume(double value);
+  external set onended(JSFunction? f);
+  external set onerror(JSFunction? f);
 }
 
 const supported = true;
@@ -50,3 +52,30 @@ void playOnce(String asset) {
     // not bundled yet, or the browser refused: stay silent
   }
 }
+
+_Audio? _voice;
+
+/// Richa's voice: one line at a time (a new line stops the previous one); onEnd when it finishes or cannot play.
+void voice(String asset, void Function() onEnd) {
+  stopVoice();
+  try {
+    final a = _voice = _Audio(ui_web.assetManager.getAssetUrl(asset))..volume = 1;
+    var done = false;
+    void finish(JSAny? _) {
+      if (done) return;
+      done = true;
+      onEnd();
+    }
+
+    a.onended = finish.toJS;
+    a.onerror = finish.toJS;
+    a.play().toDart.catchError((Object _) {
+      finish(null); // the browser refused before a first tap: she stays quiet this time
+      return null;
+    });
+  } catch (_) {
+    onEnd();
+  }
+}
+
+void stopVoice() => _voice?.pause();

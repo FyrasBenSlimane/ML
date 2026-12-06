@@ -12,6 +12,7 @@ import 'profile_screen.dart';
 import 'promise_screen.dart';
 import 'result_screen.dart';
 import 'richa.dart';
+import 'richa_voice.dart';
 import 'ryma_fx.dart';
 import 'ryma_i18n.dart';
 import 'ryma_music.dart';
@@ -542,7 +543,14 @@ class _TipCard extends StatelessWidget {
     return GlassCard(
       color: RymaColors.lilacSoft,
       child: Row(children: [
-        const Richa(size: 64),
+        // tap Richa to hear today's tip
+        GestureDetector(
+          onTap: () => RichaVoice.say(tip),
+          child: ValueListenableBuilder<String?>(
+            valueListenable: RichaVoice.speaking,
+            builder: (context, line, _) => Richa(size: 64, talking: line == tip),
+          ),
+        ),
         const SizedBox(width: 8),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -5,6 +5,7 @@ import 'friends_screen.dart';
 import 'garden_visit_screen.dart';
 import 'gates_screen.dart';
 import 'onboarding.dart' show DayGrid;
+import 'richa_voice.dart';
 import 'ryma_i18n.dart';
 import 'ryma_music.dart';
 import 'ryma_session.dart';
@@ -199,6 +200,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       trailing: Switch(value: on, activeTrackColor: RymaColors.rose, onChanged: (_) => RymaMusic.toggle()),
                     ),
                   ),
+                ValueListenableBuilder<bool>(
+                  valueListenable: RichaVoice.on,
+                  builder: (context, on, _) => _SettingRow(
+                    icon: Icons.record_voice_over_rounded,
+                    color: RymaColors.lilac,
+                    title: context.tr('richaVoice'),
+                    trailing: Switch(
+                        value: on,
+                        activeTrackColor: RymaColors.lilac,
+                        onChanged: (v) {
+                          RichaVoice.on.value = v;
+                          if (v) {
+                            RichaVoice.say('q1'); // she says hello again
+                          } else {
+                            RichaVoice.stop();
+                          }
+                        }),
+                  ),
+                ),
                 _SettingRow(
                   icon: Icons.ac_unit_rounded,
                   color: RymaColors.sky,

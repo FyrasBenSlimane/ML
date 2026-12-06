@@ -1,7 +1,10 @@
-// Version web : voix (speechSynthesis) + écoute (SpeechRecognition de Chrome), en français.
+// Version web : voix (enregistrements naturels, sinon speechSynthesis) + écoute (SpeechRecognition de Chrome), en français.
+import 'dart:async';
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 import 'dart:ui_web' as ui_web;
+
+import 'voice_clips.dart';
 
 bool get _ok => globalContext.has('speechSynthesis') && globalContext.has('SpeechSynthesisUtterance');
 
@@ -33,9 +36,44 @@ extension type _Audio._(JSObject _) implements JSObject {
   external JSPromise<JSAny?> play();
   external void pause();
   external set onended(JSFunction? f);
+  external set onerror(JSFunction? f);
+  external double get currentTime;
+  external double get duration;
 }
 
 _Audio? _clip;
+Timer? _clipTimer;
+
+/// Joue l'enregistrement naturel d'une phrase (VoiceClips) ; onBoundary suit la position dans le fichier, pour que
+/// le texte s'écrive au rythme de la voix. Si le navigateur refuse, la voix du navigateur prend le relais.
+void _speakClip(String asset, String text, {double pitch = 1.1, double rate = 1.0, void Function()? onEnd, void Function(int charIndex)? onBoundary}) {
+  stopSpeaking();
+  final a = _clip = _Audio(ui_web.assetManager.getAssetUrl(asset));
+  var done = false;
+  void finish() {
+    if (done) return;
+    done = true;
+    _clipTimer?.cancel();
+    onEnd?.call();
+  }
+
+  void ended(JSAny? _) => finish();
+  a.onended = ended.toJS;
+  a.onerror = ended.toJS;
+  if (onBoundary != null) {
+    _clipTimer = Timer.periodic(const Duration(milliseconds: 80), (_) {
+      final d = a.duration;
+      if (d.isFinite && d > 0) onBoundary((a.currentTime / d * text.length).floor());
+    });
+  }
+  a.play().toDart.catchError((Object _) {
+    if (done || !identical(_clip, a)) return null;
+    _clipTimer?.cancel();
+    done = true;
+    _speakSynth(text, pitch: pitch, rate: rate, onEnd: onEnd, onBoundary: onBoundary);
+    return null;
+  });
+}
 
 /// Joue une phrase enregistrée à l'avance (voix naturelle, même son sur tous les appareils).
 /// Renvoie false si le fichier manque ou si le navigateur refuse : on lit alors le texte avec speakNow.
@@ -55,7 +93,17 @@ Future<bool> playVoice(String asset, {void Function()? onEnd}) async {
 }
 
 /// Lit la phrase. onBoundary donne la position (caractère) du mot en cours : sert à écrire le texte en même temps.
+/// Une phrase enregistrée (VoiceClips) est jouée avec sa voix naturelle ; les autres, avec la voix du navigateur.
 void speakNow(String text, {double pitch = 1.1, double rate = 1.0, void Function()? onEnd, void Function(int charIndex)? onBoundary}) {
+  final clip = text.isEmpty ? null : VoiceClips.find(text);
+  if (clip != null) {
+    _speakClip(clip, text, pitch: pitch, rate: rate, onEnd: onEnd, onBoundary: onBoundary);
+    return;
+  }
+  _speakSynth(text, pitch: pitch, rate: rate, onEnd: onEnd, onBoundary: onBoundary);
+}
+
+void _speakSynth(String text, {double pitch = 1.1, double rate = 1.0, void Function()? onEnd, void Function(int charIndex)? onBoundary}) {
   if (!_ok || text.isEmpty) {
     onEnd?.call();
     return;
@@ -84,6 +132,7 @@ void speakNow(String text, {double pitch = 1.1, double rate = 1.0, void Function
 }
 
 void stopSpeaking() {
+  _clipTimer?.cancel();
   _clip?.pause();
   if (_ok) (globalContext['speechSynthesis'] as JSObject).callMethod('cancel'.toJS);
 }

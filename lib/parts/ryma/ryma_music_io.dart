@@ -57,3 +57,27 @@ void playOnce(String asset) {
     }
   }();
 }
+
+AudioPlayer? _voice;
+StreamSubscription<void>? _voiceDone;
+
+/// Richa's voice: one line at a time (a new line stops the previous one); onEnd when it finishes or cannot play.
+void voice(String asset, void Function() onEnd) {
+  () async {
+    try {
+      await _mix();
+      final p = _voice ??= AudioPlayer();
+      await p.stop();
+      await _voiceDone?.cancel();
+      _voiceDone = p.onPlayerComplete.listen((_) => onEnd());
+      await p.play(AssetSource(_src(asset)));
+    } catch (_) {
+      onEnd(); // no audio on this device
+    }
+  }();
+}
+
+void stopVoice() {
+  _voiceDone?.cancel();
+  _voice?.stop().catchError((Object _) {});
+}

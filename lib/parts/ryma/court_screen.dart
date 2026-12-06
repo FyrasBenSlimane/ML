@@ -46,7 +46,7 @@ class _CourtScreenState extends State<CourtScreen> {
       titleKey: 'spotCourt',
       maxWidth: 820,
       builder: (context) => Column(children: [
-        RichaSays(text: context.tr('courtQuinze')),
+        RichaSays(text: context.tr('courtQuinze'), voice: 'courtQuinze'),
         SoftCard(
           tint: const Color(0xFFFFF4FA),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

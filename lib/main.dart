@@ -5,6 +5,7 @@ import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 import 'screens/login_screen.dart';
 import 'store.dart';
 import 'theme.dart';
+import 'widgets/voice_clips.dart';
 
 /// Le jeton Mapbox est passé au lancement, jamais écrit dans le code :
 /// flutter run --dart-define=MAPBOX_ACCESS_TOKEN=pk.xxxxx
@@ -14,6 +15,7 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
   MapboxOptions.setAccessToken(kMapboxToken);
   FullaStore.instance.startSync(); // base MySQL (XAMPP) via l'API PHP
+  VoiceClips.load(); // phrases des assistantes enregistrées avec une voix naturelle
   runApp(const FullaApp());
 }
 

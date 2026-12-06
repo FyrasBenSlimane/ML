@@ -12,6 +12,7 @@ import 'profile_screen.dart';
 import 'promise_screen.dart';
 import 'result_screen.dart';
 import 'richa.dart';
+import 'richa_voice.dart';
 import 'ryma_i18n.dart';
 import 'ryma_music.dart';
 import 'ryma_social.dart';
@@ -66,12 +67,14 @@ class _PinkyGardenState extends State<PinkyGarden> with SingleTickerProviderStat
 
   @override
   void dispose() {
+    if (_lines.contains(RichaVoice.speaking.value)) RichaVoice.stop();
     _clock.dispose();
     super.dispose();
   }
 
-  /// Richa "talks" for a moment each time she says something new.
+  /// Richa says each new line aloud (RichaVoice); with her voice off she just "talks" for a moment.
   void _say() {
+    RichaVoice.say(_lines[_line]);
     setState(() => _talking = true);
     Future.delayed(const Duration(milliseconds: 1400), () {
       if (mounted) setState(() => _talking = false);
@@ -81,7 +84,11 @@ class _PinkyGardenState extends State<PinkyGarden> with SingleTickerProviderStat
   void _next() {
     RymaSfx.pop();
     setState(() => _line = _line >= _lines.length ? 0 : _line + 1);
-    if (_line < _lines.length) _say();
+    if (_line < _lines.length) {
+      _say();
+    } else {
+      RichaVoice.stop(); // bubble closed
+    }
   }
 
   static final _pages = <String, Widget Function()>{
@@ -131,7 +138,12 @@ class _PinkyGardenState extends State<PinkyGarden> with SingleTickerProviderStat
                   child: child!,
                 );
               },
-              child: GestureDetector(onTap: _next, child: Richa(size: q, talking: _talking)),
+              child: GestureDetector(
+                  onTap: _next,
+                  child: ValueListenableBuilder<String?>(
+                    valueListenable: RichaVoice.speaking,
+                    builder: (context, line, _) => Richa(size: q, talking: _talking || _lines.contains(line)),
+                  )),
             ),
             if (text != null)
               PositionedDirectional(

@@ -241,7 +241,7 @@ class _Result extends StatelessWidget {
         ]),
       ),
       extra,
-      RichaSays(text: context.tr('q5')),
+      RichaSays(text: context.tr('q5'), voice: 'q5'),
     ]);
   }
 }

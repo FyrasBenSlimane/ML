@@ -27,7 +27,7 @@ class PromiseScreen extends StatelessWidget {
         builder: (context, _) {
           final s = PinkyPromiseStore.instance;
           return Column(children: [
-            RichaSays(text: context.tr('promiseIntro')),
+            RichaSays(text: context.tr('promiseIntro'), voice: 'promiseIntro'),
             SoftCard(child: _PinkyRitual(done: s.promised)),
             SoftCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

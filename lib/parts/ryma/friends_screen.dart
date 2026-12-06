@@ -28,7 +28,7 @@ class FriendsScreen extends StatelessWidget {
           final friends = [...s.friends]..sort((a, b) => s.togetherStreak(b).compareTo(s.togetherStreak(a)));
           final total = s.friends.length + 1;
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            RichaSays(text: context.tr('friendsIntro')),
+            RichaSays(text: context.tr('friendsIntro'), voice: 'friendsIntro'),
             // this month's goal for the whole garden
             GlassCard(
               gradient: RymaColors.hero,

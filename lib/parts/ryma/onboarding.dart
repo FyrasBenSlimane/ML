@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'pinky_home.dart';
 import 'richa.dart';
+import 'richa_voice.dart';
 import 'ryma_i18n.dart';
 import 'ryma_music.dart';
 import 'ryma_social.dart';
@@ -24,7 +25,15 @@ class _PinkyOnboardingState extends State<PinkyOnboarding> {
   int _day = PinkyPromiseStore.instance.checkDay;
 
   @override
+  void initState() {
+    super.initState();
+    // Richa introduces herself on the first page (again when she is tapped)
+    WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? RichaVoice.say('ob1') : null);
+  }
+
+  @override
   void dispose() {
+    if (RichaVoice.speaking.value == 'ob1') RichaVoice.stop();
     _pages.dispose();
     super.dispose();
   }
@@ -67,7 +76,10 @@ class _PinkyOnboardingState extends State<PinkyOnboarding> {
                   Expanded(
                     child: PageView(
                       controller: _pages,
-                      onPageChanged: (p) => setState(() => _page = p),
+                      onPageChanged: (p) {
+                        if (p != 0 && RichaVoice.speaking.value == 'ob1') RichaVoice.stop();
+                        setState(() => _page = p);
+                      },
                       children: [_welcome(context), _identity(context), _dayPicker(context)],
                     ),
                   ),
@@ -107,7 +119,13 @@ class _PinkyOnboardingState extends State<PinkyOnboarding> {
         ]),
       );
 
-  Widget _welcome(BuildContext context) => _step(context.tr('ob1T'), context.tr('ob1B'), const Richa(size: 260, talking: true));
+  Widget _welcome(BuildContext context) => _step(context.tr('ob1T'), context.tr('ob1B'), GestureDetector(
+        onTap: () => RichaVoice.say('ob1'),
+        child: ValueListenableBuilder<String?>(
+          valueListenable: RichaVoice.speaking,
+          builder: (context, line, _) => Richa(size: 260, talking: line == 'ob1' || !RichaVoice.on.value),
+        ),
+      ));
 
   Widget _identity(BuildContext context) => ListenableBuilder(
         listenable: PinkyPromiseStore.instance,

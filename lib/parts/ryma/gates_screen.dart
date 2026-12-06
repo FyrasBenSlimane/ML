@@ -89,7 +89,7 @@ class _GatesScreenState extends State<GatesScreen> {
       titleKey: 'gatesTitle',
       maxWidth: 900,
       builder: (context) => Column(children: [
-        RichaSays(text: context.tr(_open.length == 6 ? 'allOpen' : 'gatesHint')),
+        RichaSays(text: context.tr(_open.length == 6 ? 'allOpen' : 'gatesHint'), voice: _open.length == 6 ? 'allOpen' : 'gatesHint'),
         Text('${_open.length} / 6 ${context.tr('gatesOpen')}', style: const TextStyle(fontWeight: FontWeight.w800, color: NsColors.ink)),
         const SizedBox(height: 12),
         Wrap(spacing: 14, runSpacing: 14, alignment: WrapAlignment.center, children: [

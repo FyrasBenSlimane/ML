@@ -33,7 +33,7 @@ class CheckScreen extends StatelessWidget {
         builder: (context, _) {
           final s = PinkyPromiseStore.instance;
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            RichaSays(text: context.tr('checkIntro')),
+            RichaSays(text: context.tr('checkIntro'), voice: 'checkIntro'),
             // the month's status + the planned day
             GlassCard(
               gradient: RymaColors.hero,
@@ -102,7 +102,7 @@ class CheckScreen extends StatelessWidget {
           child: GlassCard(
             color: Colors.white,
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              RichaSays(text: context.tr('noticedT'), size: 84),
+              RichaSays(text: context.tr('noticedT'), size: 84, voice: 'noticedT'),
               Text(context.tr('noticedB'), textAlign: TextAlign.center, style: RymaText.body),
               const SizedBox(height: 18),
               PrimaryButton(

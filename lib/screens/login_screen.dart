@@ -8,7 +8,6 @@ import '../store.dart';
 import '../theme.dart';
 import '../widgets/effects.dart';
 import '../widgets/fx3d.dart';
-import '../widgets/speech.dart';
 
 /// Premier écran : logo Fulla + connexion / inscription, avec choix du rôle (patiente ou médecin).
 class LoginScreen extends StatefulWidget {
@@ -38,7 +37,6 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
   void dispose() {
     _float.dispose();
     _petals.dispose();
-    stopSpeaking();
     _phone.dispose();
     _first.dispose();
     _village.dispose();
@@ -270,27 +268,6 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
             style: const TextStyle(fontSize: 17),
           ),
         ),
-        if (isPatient) ...[
-          const SizedBox(height: 10),
-          Pill3D(
-            width: double.infinity,
-            height: 50,
-            color: const Color(0xFFF59AC4),
-            // voix naturelle enregistrée (assets/audio/voice, ml/ryma/make_fulla_voice.py) ; sinon la voix du navigateur
-            onTap: () async {
-              final signup = _signup;
-              if (await playVoice(signup ? 'assets/audio/voice/login_signup.mp3' : 'assets/audio/voice/login_back.mp3')) return;
-              speakNow(cleanForSpeech(signup
-                  ? 'Bienvenue sur Fulla. Écris ton prénom, ton numéro de téléphone et ton village, coche la case d’accord, puis touche Créer mon espace. Ton numéro te donne ton code Fulla, sans mot de passe.'
-                  : 'Bon retour sur Fulla. Écris ton numéro de téléphone, puis touche Entrer.'));
-            },
-            child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(Icons.volume_up_rounded),
-              SizedBox(width: 8),
-              Text('Écouter les explications'),
-            ]),
-          ),
-        ],
         const SizedBox(height: 14),
         Text(isPatient ? 'Tes données sont gardées dans la base Fulla, liées à ton code.' : 'Compte de démo : medecin@fulla.tn · mot de passe fulla2026',
             textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, color: NsColors.sub)),

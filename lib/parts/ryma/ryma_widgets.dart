@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'richa.dart';
+import 'richa_voice.dart';
 import 'ryma_i18n.dart';
 import 'ryma_music.dart';
 import 'ryma_ui.dart';
@@ -165,18 +166,55 @@ class SoftCard extends StatelessWidget {
       SizedBox(width: double.infinity, child: GlassCard(padding: padding, color: tint == Colors.white ? null : tint.withValues(alpha: 0.9), child: child));
 }
 
-/// Richa with a little speech bubble beside her.
-class RichaSays extends StatelessWidget {
-  const RichaSays({super.key, required this.text, this.size = 92});
+/// Richa with a little speech bubble beside her. With [voice] (a RichaVoice line), she says it once when the bubble
+/// appears and again when she is tapped; her mouth moves while she talks.
+class RichaSays extends StatefulWidget {
+  const RichaSays({super.key, required this.text, this.size = 92, this.voice});
   final String text;
   final double size;
+  final String? voice;
+
+  @override
+  State<RichaSays> createState() => _RichaSaysState();
+}
+
+class _RichaSaysState extends State<RichaSays> {
+  @override
+  void initState() {
+    super.initState();
+    _say();
+  }
+
+  @override
+  void didUpdateWidget(RichaSays old) {
+    super.didUpdateWidget(old);
+    if (old.voice != widget.voice) _say(); // a new line (e.g. every gate now open)
+  }
+
+  @override
+  void dispose() {
+    if (widget.voice != null && RichaVoice.speaking.value == widget.voice) RichaVoice.stop();
+    super.dispose();
+  }
+
+  void _say() {
+    final v = widget.voice;
+    if (v != null) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? RichaVoice.say(v) : null);
+  }
 
   @override
   Widget build(BuildContext context) {
+    final text = widget.text, size = widget.size;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-        Richa(size: size),
+        GestureDetector(
+          onTap: widget.voice == null ? null : () => RichaVoice.say(widget.voice!),
+          child: ValueListenableBuilder<String?>(
+            valueListenable: RichaVoice.speaking,
+            builder: (context, line, _) => Richa(size: size, talking: line != null && line == widget.voice),
+          ),
+        ),
         const SizedBox(width: 4),
         Expanded(
           child: Container(

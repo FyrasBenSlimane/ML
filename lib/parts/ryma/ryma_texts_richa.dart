@@ -139,6 +139,7 @@ const richaTexts = <String, (String, String, String)>{
       'ريشة غير متصلة: قراءاتها المحفوظة لأمثلة الاختبار'),
   'richaCloud': ('Richa en ligne · cloud', 'Richa online · cloud', 'ريشة متصلة · السحابة'),
   'richaPc': ('Richa en ligne · cet ordinateur', 'Richa online · this computer', 'ريشة متصلة · هذا الحاسوب'),
+  'richaVoice': ('Voix de Richa', 'Richa’s voice', 'صوت ريشة'),
   'richaInApp': ('Richa est prête · dans l’app, sans serveur', 'Richa is ready · inside the app, no server needed', 'ريشة جاهزة · داخل التطبيق، بدون خادم'),
   'richaWaking': ('Richa se réveille… (la 1re fois, environ une minute)', 'Richa is waking up… (the first time, about a minute)',
       'ريشة تستيقظ… (في المرة الأولى، حوالي دقيقة)'),
