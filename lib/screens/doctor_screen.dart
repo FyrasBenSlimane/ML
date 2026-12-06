@@ -609,6 +609,30 @@ class _DoctorScreenState extends State<DoctorScreen> {
     );
   }
 
+  /// La patiente a oublié son code secret : après confirmation, il est effacé ; elle en choisit un nouveau
+  /// à sa prochaine connexion (avec son numéro de téléphone).
+  Future<void> _resetPin(String uid) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Remettre le code à zéro ?'),
+        content: Text('Le code secret de la patiente $uid sera effacé. Vérifiez d’abord que c’est bien elle (numéro de téléphone). '
+            'À sa prochaine connexion, elle choisira un nouveau code.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Annuler')),
+          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Remettre à zéro')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final err = await _store.resetPin(uid);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      backgroundColor: err == null ? NsColors.ok : NsColors.alert,
+      content: Text(err ?? 'C’est fait : elle choisira un nouveau code à sa prochaine connexion.'),
+    ));
+  }
+
   Widget _detail() {
     final c = _cases[_picked];
     final (lvl, col, soft) = _levels[c.level];
@@ -628,6 +652,15 @@ class _DoctorScreenState extends State<DoctorScreen> {
           ),
         ]),
         Text(c.village, style: const TextStyle(color: NsColors.sub)),
+        if (c.real)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => _resetPin(c.id),
+              icon: const Icon(Icons.key_rounded, size: 18, color: NsColors.sub),
+              label: const Text('Code secret oublié ? Le remettre à zéro', style: TextStyle(color: NsColors.sub, fontSize: 12.5)),
+            ),
+          ),
         const SizedBox(height: 18),
         Wrap(spacing: 24, runSpacing: 18, children: [
           // réponses de la patiente

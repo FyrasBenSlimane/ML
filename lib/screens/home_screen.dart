@@ -139,7 +139,26 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ),
               ]),
-              const Text('Choisis ta planète', style: TextStyle(fontSize: 16, color: Color(0xFFF3DCEB))),
+              // bonjour avec son prénom, quand on le connaît
+              Text(me != null && me.firstName.isNotEmpty ? 'Bonjour ${me.firstName} 🌸  Choisis ta planète' : 'Choisis ta planète',
+                  textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, color: Color(0xFFF3DCEB))),
+              // serveur éteint : on le dit clairement, rien n'est perdu
+              if (FullaStore.instance.offlineDemo || !FullaStore.instance.online)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(color: NsColors.doubt.withValues(alpha: 0.9), borderRadius: BorderRadius.circular(16)),
+                    child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.cloud_off_rounded, color: Colors.white, size: 16),
+                      SizedBox(width: 6),
+                      Flexible(
+                        child: Text('Hors ligne · tes réponses partiront dès le retour du réseau',
+                            style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+                      ),
+                    ]),
+                  ),
+                ),
               if (FullaStore.instance.currentUid != null)
                 Padding(padding: const EdgeInsets.only(top: 8), child: UidBadge(uid: FullaStore.instance.currentUid!)),
               if (me != null && me.messages.isNotEmpty)

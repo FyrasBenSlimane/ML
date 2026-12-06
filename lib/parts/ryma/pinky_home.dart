@@ -16,6 +16,7 @@ import 'richa.dart';
 import 'richa_voice.dart';
 import 'ryma_fx.dart';
 import 'ryma_i18n.dart';
+import 'ryma_link.dart';
 import 'ryma_music.dart';
 import 'ryma_social.dart';
 import 'ryma_state.dart';
@@ -450,8 +451,54 @@ class _MonthCheckCard extends StatelessWidget {
           Expanded(child: Text('${context.tr('nextCheckOn')} · ${_date(context, s.nextCheck)}', style: RymaText.caption)),
           if (!s.keptThisMonth) PrimaryButton(label: context.tr('start'), icon: Icons.play_arrow_rounded, onTap: onStart),
         ]),
+        // the same day every month in her own calendar: a reminder even when the app is closed
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            onPressed: () => _addToCalendar(context),
+            style: TextButton.styleFrom(foregroundColor: RymaColors.lilac, padding: const EdgeInsets.symmetric(horizontal: 4)),
+            icon: const Icon(Icons.calendar_month_rounded, size: 18),
+            label: Text(context.tr('calAdd'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+          ),
+        ),
       ]),
     );
+  }
+
+  /// A monthly all-day event on her check day, with a reminder at 9:00 (RFC 5545 .ics, read by every calendar app).
+  static void _addToCalendar(BuildContext context) {
+    final s = PinkyPromiseStore.instance;
+    String d(DateTime t) => '${t.year}${t.month.toString().padLeft(2, '0')}${t.day.toString().padLeft(2, '0')}';
+    String text(String key) => context.tr(key).replaceAll(r'\', r'\\').replaceAll(',', r'\,').replaceAll(';', r'\;'); // RFC 5545 TEXT
+    final start = s.nextCheck;
+    final now = DateTime.now().toUtc();
+    final ics = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Fulla//Pinky Promise//FR',
+      'BEGIN:VEVENT',
+      'UID:pinky-promise-self-check@fulla',
+      'DTSTAMP:${d(now)}T${now.hour.toString().padLeft(2, '0')}${now.minute.toString().padLeft(2, '0')}00Z',
+      'DTSTART;VALUE=DATE:${d(start)}',
+      'DTEND;VALUE=DATE:${d(start.add(const Duration(days: 1)))}',
+      'RRULE:FREQ=MONTHLY;BYMONTHDAY=${s.checkDay}',
+      'SUMMARY:${text('calTitle')}',
+      'DESCRIPTION:${text('calBody')}',
+      'BEGIN:VALARM',
+      'TRIGGER:PT9H',
+      'ACTION:DISPLAY',
+      'DESCRIPTION:${text('calTitle')}',
+      'END:VALARM',
+      'END:VEVENT',
+      'END:VCALENDAR',
+      '',
+    ].join('\r\n');
+    final ok = saveTextFile('pinky-promise.ics', 'text/calendar', ics);
+    if (ok) RymaSfx.bloom();
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      backgroundColor: ok ? RymaColors.lilac : RymaColors.peach,
+      content: Text(context.tr(ok ? 'calDone' : 'calSoon')),
+    ));
   }
 }
 

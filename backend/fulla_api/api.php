@@ -133,6 +133,12 @@ switch ($action) {
         $db->prepare('UPDATE patients SET pin_fails = 0, pin_locked_until = NULL WHERE uid = ?')->execute([$p['uid']]);
         out(['ok' => true, 'patient' => patient_full($db, $p['uid'])]);
 
+    case 'patient_pin_reset':                // { uid } — code secret oublié : le personnel le remet à zéro
+        need($b, ['uid']);
+        $st = $db->prepare('UPDATE patients SET pin_hash = NULL, pin_fails = 0, pin_locked_until = NULL WHERE uid = ?');
+        $st->execute([$b['uid']]);
+        $st->rowCount() ? out(['ok' => true]) : out(['ok' => false, 'error' => 'Code inconnu'], 404);
+
     case 'staff_signup':                     // { role, identifiant, password, nom, service? }
         need($b, ['role', 'identifiant', 'password', 'nom']);
         if (!in_array($b['role'], ['agente', 'medecin'], true)) out(['ok' => false, 'code' => 'invalid', 'error' => 'Rôle inconnu.'], 400);

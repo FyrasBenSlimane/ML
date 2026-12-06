@@ -177,8 +177,8 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
         builder: (context) => AlertDialog(
           title: const Text('Code secret oublié ?'),
           content: const Text(
-              'Pas de souci 💗 Demande à ton agente de santé ou au centre de santé de remettre ton code à zéro. '
-              'À ta prochaine connexion, tu choisiras un nouveau code.',
+              'Pas de souci 💗 Demande à ton médecin ou à ton agente de santé : ils peuvent remettre ton code à zéro '
+              'depuis leur espace. Ensuite, connecte-toi avec ton numéro et choisis un nouveau code.',
               style: TextStyle(height: 1.45)),
           actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('D’accord'))],
         ),

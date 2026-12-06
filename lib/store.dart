@@ -237,6 +237,14 @@ class FullaStore extends ChangeNotifier {
     return null;
   }
 
+  /// Code secret oublié : le personnel l'efface ; la patiente en choisit un nouveau à sa prochaine connexion.
+  /// Renvoie un message d'erreur, ou null si c'est fait.
+  Future<String?> resetPin(String uid) async {
+    final r = await Api.post('patient_pin_reset', {'uid': uid});
+    if (r == null) return Api.online ? _serverError : 'Serveur Fulla injoignable : réessayez quand il est allumé.';
+    return r['ok'] == true ? null : '${r['error'] ?? 'Impossible de remettre le code à zéro'}';
+  }
+
   void _enterPatient(Map<String, dynamic> r) {
     final p = Map<String, dynamic>.from(r['patient'] as Map);
     _merge(p);
