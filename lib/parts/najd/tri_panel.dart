@@ -1,9 +1,13 @@
 import 'dart:async';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 
 import 'package:neuroscan/parts/najd/najd_model.dart';
+import 'package:neuroscan/parts/najd/najd_pick.dart';
+import 'package:neuroscan/parts/najd/najd_vision.dart';
 import 'package:neuroscan/parts/najd/saisie_guidee.dart';
 import 'package:neuroscan/theme.dart';
 import 'package:neuroscan/widgets/flat.dart';
@@ -20,17 +24,28 @@ const _disclaimer = 'Outil d\'aide au tri, pas un dispositif médical certifié 
 
 /// Un prélèvement : mesures (null = manquante), vérité connue seulement pour le jeu test.
 class _Item {
-  _Item(this.id, this.x, {this.malin, this.note});
+  _Item(this.id, this.x, {this.malin, this.note, this.vision, this.photo});
   final String id;
   final List<double?> x;
   final bool? malin;
   final String? note;
+  final Vision? vision; // lame venue d'une photo : noyaux trouvés, qualité (objectifs 3-5)
+  final Uint8List? photo;
   String? fait; // 'Envoyé au spécialiste', 'Classé' ou 'À refaire' ; null = pas encore transmis
   bool inLane = false; // rangé dans une colonne du banc
 
-  late final String? raison = NajdModel.invalid(x);
-  late final Feu feu = NajdModel.feu(x);
+  // photo : la qualité de l'image décide (trop peu de noyaux, floue) ; seuils recalibrés sur Zenodo
+  late final String? raison = vision != null ? vision!.raison : NajdModel.invalid(x);
   late final double? p = raison == null ? NajdModel.pMalin([for (final v in x) v!]) : null;
+  late final Feu feu = vision == null
+      ? NajdModel.feu(x)
+      : p == null
+          ? Feu.inexploitable
+          : p! >= Vision.tHigh
+              ? Feu.rouge
+              : p! >= Vision.tLow
+                  ? Feu.orange
+                  : Feu.vert;
   late final _Slide slide = _Slide.of(id, x);
 
   /// Index de la mesure fautive (manquante ou hors plage), pour la surligner.
@@ -230,6 +245,69 @@ class _TriPanelState extends State<TriPanel> with TickerProviderStateMixin {
     }
   }
 
+  // ------------------------------------------------ photo de la lame (objectifs 3-5)
+  static const _exemples = [
+    ('assets/najd/zenodo_c2.png', 'Exemple bénin (C2)'),
+    ('assets/najd/zenodo_c5.png', 'Exemple malin (C5)'),
+    ('assets/najd/zenodo_c1.png', 'Exemple insuffisant (C1)'),
+  ];
+  int _photos = 0;
+
+  Future<void> _photo() async {
+    final choice = await showDialog<Object>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('Photo de la lame'),
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
+            child: Text('Ponction colorée, au microscope 40x. L\'app trouve les noyaux et calcule les 30 mesures.', style: TextStyle(fontSize: 13, color: NsColors.sub)),
+          ),
+          if (canPickImage)
+            SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'pick'), child: const Row(children: [Icon(Icons.upload_file_rounded, color: _blue), SizedBox(width: 10), Text('Choisir une photo…')])),
+          for (final (path, label) in _exemples)
+            SimpleDialogOption(onPressed: () => Navigator.pop(ctx, path), child: Row(children: [const Icon(Icons.image_outlined, color: NsColors.sub), const SizedBox(width: 10), Text(label)])),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(24, 8, 24, 0),
+            child: Text('Exemples : Zenodo 20763900 (FNAC C1-C5), licence CC BY 4.0.', style: TextStyle(fontSize: 11, color: NsColors.sub)),
+          ),
+        ],
+      ),
+    );
+    if (choice == null || !mounted) return;
+    final (String name, Uint8List bytes, double mpp)? src = choice == 'pick'
+        ? await pickImage().then((r) => r == null ? null : (r.$1, r.$2, 0.25))
+        : (choice as String, (await rootBundle.load(choice)).buffer.asUint8List(), 0.25); // exemples à la résolution du scanner
+    if (src == null || !mounted) return;
+    final nav = Navigator.of(context);
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(
+        child: Card2D(child: Row(mainAxisSize: MainAxisSize.min, children: [CircularProgressIndicator(), SizedBox(width: 16), Text('Recherche des noyaux…')])),
+      ),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 50)); // laisse le message s'afficher
+    Vision? v;
+    try {
+      v = await analyseImage(src.$2, mpp: src.$3);
+    } catch (_) {
+      v = null;
+    }
+    nav.pop();
+    if (!mounted) return;
+    if (v == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(backgroundColor: _grey, content: Text('Image illisible : choisis une photo PNG ou JPEG.')));
+      return;
+    }
+    final it = _Item('PHOTO-${++_photos}', v.x ?? List<double?>.filled(30, null), vision: v, photo: src.$2, note: 'Photo · ${v.nuclei} noyaux');
+    _items.add(it);
+    _show(it);
+    if (it.raison != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: _grey, content: Text('Photo non exploitable · ${it.raison}')));
+    }
+  }
+
   // ------------------------------------------------ mise en page
   @override
   Widget build(BuildContext context) {
@@ -275,19 +353,16 @@ class _TriPanelState extends State<TriPanel> with TickerProviderStateMixin {
     final tools = Wrap(spacing: 8, runSpacing: 8, alignment: widget.wide ? WrapAlignment.end : WrapAlignment.start, children: [
       Button2D(height: 38, color: _blue, onTap: _addRandom, child: const Text('+ Nouvel échantillon')),
       Button2D(height: 38, color: _blue, outlined: true, onTap: _saisir, child: const Text('Nouvelle lame (questionnaire)')),
-      const Tooltip(
-        message: 'Extraction des mesures depuis l\'image : pas encore construite',
-        child: Button2D(
-          height: 38,
-          color: _grey,
-          outlined: true,
-          onTap: null,
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.photo_camera_outlined, size: 18),
-            SizedBox(width: 6),
-            Flexible(child: Text('Photo de la lame — bientôt (OpenCV)', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13))),
-          ]),
-        ),
+      Button2D(
+        height: 38,
+        color: _blue,
+        outlined: true,
+        onTap: _photo,
+        child: const Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.photo_camera_outlined, size: 18),
+          SizedBox(width: 6),
+          Flexible(child: Text('Photo de la lame', overflow: TextOverflow.ellipsis)),
+        ]),
       ),
     ]);
     if (!widget.wide) return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [title, const SizedBox(height: 10), tools]);
@@ -430,7 +505,8 @@ class _TriPanelState extends State<TriPanel> with TickerProviderStateMixin {
       const SizedBox(height: 6),
       SizedBox(
         width: d,
-        child: const Text('illustration générée à partir des mesures', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: NsColors.sub)),
+        child: Text(it.vision != null ? 'photo réelle · ${it.vision!.nuclei} noyaux mesurés' : 'illustration générée à partir des mesures',
+            textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: NsColors.sub)),
       ),
     ]);
   }
@@ -534,7 +610,7 @@ class _TriPanelState extends State<TriPanel> with TickerProviderStateMixin {
         Text('Probabilité de malignité : ${ready ? (needle.clamp(0.0, 1.0) * 100).toStringAsFixed(1) : '…'} %',
             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: NsColors.ink)),
         const SizedBox(height: 6),
-        _gauge(needle, c),
+        _gauge(needle, c, photo: it.vision != null),
       ],
       if (it.malin != null)
         Text('Vérité (jeu test) : ${it.malin! ? 'malin' : 'bénin'}', style: const TextStyle(fontSize: 11.5, color: _grey)),
@@ -582,9 +658,11 @@ class _TriPanelState extends State<TriPanel> with TickerProviderStateMixin {
   }
 
   /// Jauge 0–100 % : zones vert / orange / rouge, seuils marqués, aiguille sur p.
-  Widget _gauge(double p, Color c) => LayoutBuilder(builder: (context, box) {
+  /// Seuils de la photo : recalibrés sur Zenodo (le réseau transféré aux images est moins sûr que sur WDBC).
+  Widget _gauge(double p, Color c, {bool photo = false}) => LayoutBuilder(builder: (context, box) {
         final w = box.maxWidth;
-        final lo = NajdModel.tLow, hi = NajdModel.tHigh;
+        final lo = photo ? Vision.tLow : NajdModel.tLow, hi = photo ? Vision.tHigh : NajdModel.tHigh;
+        String pc(double t) => t < 0.01 || t > 0.99 ? (t * 100).toStringAsFixed(1) : '${(t * 100).round()}';
         Widget zone(double a, double b, Color z) => Positioned(left: w * a, width: w * (b - a), top: 6, height: 10, child: ColoredBox(color: z.withValues(alpha: 0.24)));
         Widget mark(double t) => Positioned(left: w * t - 1, top: 0, child: Container(width: 2, height: 22, color: NsColors.ink));
         const st = TextStyle(fontSize: 10.5, color: NsColors.sub);
@@ -598,8 +676,12 @@ class _TriPanelState extends State<TriPanel> with TickerProviderStateMixin {
             mark(lo),
             mark(hi),
             // libellés à DROITE de leur repère (le seuil bas est tout près de 0)
-            Positioned(left: w * lo + 5, top: 24, child: Text('seuil bas ${(lo * 100).round()} %', style: st)),
-            Positioned(left: w * hi + 5, top: 24, child: Text('seuil haut ${(hi * 100).round()} %', style: st)),
+            Positioned(left: w * lo + 5, top: 24, child: Text('seuil bas ${pc(lo)} %', style: st)),
+            // seuil haut près de 100 % : libellé à gauche du repère
+            if (hi > 0.85)
+              Positioned(right: w * (1 - hi) + 5, top: 24, child: Text('seuil haut ${pc(hi)} %', style: st))
+            else
+              Positioned(left: w * hi + 5, top: 24, child: Text('seuil haut ${pc(hi)} %', style: st)),
             Positioned(left: x - 1.5, top: -2, child: Container(width: 3, height: 24, color: c)),
             Positioned(left: x - 7, top: 4, child: Container(width: 14, height: 14, decoration: BoxDecoration(color: c, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2.5)))),
           ]),
@@ -785,9 +867,45 @@ class _Disc extends StatelessWidget {
         decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: ring, width: ringWidth)),
         child: Padding(
           padding: EdgeInsets.all(ringWidth),
-          child: CustomPaint(painter: _SlidePainter(it.slide, scan, wash > 0 ? ring.withValues(alpha: wash) : null), child: const SizedBox.expand()),
+          child: it.photo != null
+              // vraie photo : l'image, et par-dessus les contours des noyaux mesurés
+              ? ClipOval(
+                  child: Stack(fit: StackFit.expand, children: [
+                    Image.memory(it.photo!, fit: BoxFit.cover, gaplessPlayback: true),
+                    CustomPaint(painter: _NucleiPainter(it.vision!, scan)),
+                  ]),
+                )
+              : CustomPaint(painter: _SlidePainter(it.slide, scan, wash > 0 ? ring.withValues(alpha: wash) : null), child: const SizedBox.expand()),
         ),
       );
+}
+
+/// Contours des noyaux trouvés, à l'échelle de l'image affichée en « cover » ; ils apparaissent avec le balayage.
+class _NucleiPainter extends CustomPainter {
+  _NucleiPainter(this.v, this.scan);
+  final Vision v;
+  final double scan;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final k = max(size.width / v.w, size.height / v.h);
+    final dx = (size.width - v.w * k) / 2, dy = (size.height - v.h * k) / 2;
+    final line = Paint()
+      ..color = const Color(0xFF39E6B4)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6;
+    final shown = (v.contours.length * (scan / 0.6).clamp(0.0, 1.0)).round();
+    for (final c in v.contours.take(shown)) {
+      final path = Path()..moveTo(dx + c.first.$1 * k, dy + c.first.$2 * k);
+      for (final (x, y) in c.skip(1)) {
+        path.lineTo(dx + x * k, dy + y * k);
+      }
+      canvas.drawPath(path..close(), line);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_NucleiPainter o) => o.scan != scan || o.v != v;
 }
 
 class _Cell {

@@ -49,3 +49,9 @@ app.*.map.json
 
 # Jeton Mapbox d’Emna (flutter run --dart-define-from-file=dart_defines.json)
 dart_defines.json
+
+# Dossier de déploiement (artefact de build)
+/fulla_deploy/
+
+# Patchs Zenodo de Najd (404 Mo, téléchargés par ml/najd/image_to_features.py)
+ml/najd/zenodo/

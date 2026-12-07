@@ -35,7 +35,34 @@ Le second malin manqué au seuil 0,5 (id 879523, p = 0,446) est bien rattrapé e
 
 ## Limites
 - Seuils choisis sur les mêmes données que l'entraînement (in-sample) : la marge est arbitraire, à valider sur des données externes.
-- Les valeurs WDBC sont celles du jeu d'origine, **pas encore extraites d'images** : fiabilité sur des mesures issues d'images inconnue.
-- La règle « inexploitable » est un proxy de plage, pas une vraie détection de patch inutilisable.
-- Reste à faire (plan de Najd, points 3 à 5) : `image_to_features()` avec OpenCV ; décalage de distribution sur Zenodo (C2/C5) ;
-  détection des patchs inutilisables (C1).
+- Les valeurs WDBC sont celles du jeu d'origine ; sur de vraies photos, voir ci-dessous (bien moins bon).
+- Pour la saisie des 30 valeurs, la règle « inexploitable » reste un proxy de plage.
+
+## Photo de la lame : objectifs 3, 4 et 5 (`image_to_features.py`, `lib/parts/najd/najd_vision.dart`)
+Données : Zenodo 20763900 (FNAC multicentrique, C1-C5, CC BY 4.0), 40x, 0,25 µm/pixel. Échantillon téléchargé :
+24 patchs C1, 120 C2, 120 C5 (au plus 3 par lame), dans `ml/najd/zenodo/` (non versionné, 404 Mo).
+Moitié des **lames** pour calibrer, l'autre moitié pour tester (aucune lame dans les deux).
+
+- **Objectif 3 — `image_to_features()` (OpenCV)** : gris flouté (5x5), double Otsu (fond → matériel → noyaux),
+  ouverture, composantes connexes ; un amas est séparé par partage des eaux sur la distance (chanfrein) ; noyau gardé
+  si aire 12-450 µm² et solidité ≥ 0,80. Par noyau : rayon, texture, périmètre, aire, lissé, compacité, concavité,
+  points concaves, symétrie, dimension fractale → moyenne / erreur-type / pire = 30 valeurs.
+  La même chaîne est réécrite en Dart (l'app la fait tourner dans le navigateur) ; `test/najd_vision_test.dart`
+  vérifie sur un patch C2 : mêmes noyaux (±2), mêmes moyennes (±8 %), même verdict que le Python.
+- **Objectif 4 — décalage Zenodo** : nos mesures ne sont pas à l'échelle de WDBC. Recalage affine par mesure,
+  sans étiquette : les patchs de calibration ramenés à la moyenne / l'écart-type de WDBC (essayé aussi « C2 → bénins
+  WDBC » : AUC calibration 0,60 contre 0,64, écarté). **Le réseau de WDBC transféré aux photos : AUC C2/C5 = 0,70
+  sur les lames test** (0,996 sur WDBC). La meilleure mesure seule plafonne à ~0,69 : nos mesures d'image sont
+  plus grossières que celles de WDBC.
+- **Objectif 5 — qualité et seuils** : « non exploitable » si < 8 noyaux ou image floue (variance du laplacien).
+  Seuils photo recalibrés : vert < 10e centile des C5, rouge ≥ 90e centile des C2 (calibration).
+
+| Lames test | vert | orange | rouge | non exploitable |
+|---|---|---|---|---|
+| C1 insuffisant (10) | 1 | 2 | 3 | **4** |
+| C2 bénin (64) | **13** | 35 | 5 | 11 |
+| C5 malin (58) | 3 | 31 | **14** | 10 |
+
+Lecture : rouge = 14 malins pour 5 bénins ; vert = 13 bénins pour 3 malins ; beaucoup d'orange (avis spécialiste).
+C'est un tri prudent, pas un diagnostic : **il faut réentraîner le réseau sur des mesures d'images** (prochaine étape),
+et la détection des C1 par le seul nombre de noyaux n'en attrape que 4 sur 10.
