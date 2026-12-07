@@ -14,6 +14,8 @@ import 'package:neuroscan/parts/emna/risk_model.dart';
 import 'package:neuroscan/parts/emna/xai.dart';
 import 'package:neuroscan/parts/emna/fulla_model.dart';
 import 'package:neuroscan/parts/ryma/doctor_panel.dart';
+import 'package:neuroscan/parts/fyras/equilibre_panel.dart';
+import 'package:neuroscan/parts/najd/tri_panel.dart';
 
 /// Un cas envoyé par la caravane (données de démonstration).
 class _Case {
@@ -136,8 +138,10 @@ class _DoctorScreenState extends State<DoctorScreen> {
     (Icons.light_mode_rounded, 'Table lumineuse'),
     (Icons.local_shipping_rounded, 'Caravane'),
     (Icons.favorite_rounded, 'Pinky Promise'),
+    (Icons.bloodtype_rounded, 'Fulla Équilibre'),
+    (Icons.science_rounded, 'Tri cytologie'),
   ];
-  static const _menuColors = [Color(0xFF9678DC), Color(0xFFF096BE), Color(0xFF6EC8AA), NsColors.pink, Color(0xFF3C82D2), Color(0xFFFFC94D), Color(0xFFFFB46E), Color(0xFFEC5F9F)];
+  static const _menuColors = [Color(0xFF9678DC), Color(0xFFF096BE), Color(0xFF6EC8AA), NsColors.pink, Color(0xFF3C82D2), Color(0xFFFFC94D), Color(0xFFFFB46E), Color(0xFFEC5F9F), NsColors.ok, Color(0xFF4C7BD8)];
 
   /// Contenu selon l'onglet : chaque partie a son propre module.
   Widget _page(bool wide) => switch (_menu) {
@@ -145,6 +149,8 @@ class _DoctorScreenState extends State<DoctorScreen> {
         4 => DoubleLecturePanel(key: const ValueKey('faycal'), wide: wide), // partie de Fayçal (double lecture ciblée + hérédité)
         5 || 6 => DoctorCaravane(key: const ValueKey('caravane'), wide: wide), // partie d'Emna (lames lumineuses + labo)
         7 => PinkyDoctorSpace(key: const ValueKey('ryma'), wide: wide), // partie de Ryma (Pinky Promise + salle de lecture de Richa)
+        8 => EquilibrePanel(key: const ValueKey('fyras'), wide: wide), // partie de Fyras (bilan sanguin + prévention)
+        9 => TriPanel(key: const ValueKey('najd'), wide: wide), // partie de Najd (tri cytologie)
         _ => KeyedSubtree(key: const ValueKey('emna'), child: _content(wide: wide)), // partie d'Emna (cas reçus, rendez-vous)
       };
 
@@ -262,6 +268,16 @@ class _DoctorScreenState extends State<DoctorScreen> {
           tooltip: 'Pinky Promise (Ryma)',
           onPressed: () => setState(() => _menu = _menu == 7 ? 6 : 7),
           icon: const Icon(Icons.favorite_rounded, color: Color(0xFFFFB3D4)),
+        ),
+        IconButton(
+          tooltip: 'Fulla Équilibre (Fyras)',
+          onPressed: () => setState(() => _menu = _menu == 8 ? 6 : 8),
+          icon: const Icon(Icons.bloodtype_rounded, color: Color(0xFFFFB3D4)),
+        ),
+        IconButton(
+          tooltip: 'Tri cytologie (Najd)',
+          onPressed: () => setState(() => _menu = _menu == 9 ? 6 : 9),
+          icon: const Icon(Icons.science_rounded, color: Color(0xFFFFB3D4)),
         ),
         IconButton(
           tooltip: 'Changer de session',
