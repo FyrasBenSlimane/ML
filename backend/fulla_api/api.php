@@ -39,6 +39,10 @@ function ensure_schema(PDO $db): void {
     if (!$has('patients', 'pin_hash')) {
         $db->query('ALTER TABLE patients ADD COLUMN pin_hash VARCHAR(255) NULL, ADD COLUMN pin_fails INT NOT NULL DEFAULT 0, ADD COLUMN pin_locked_until DATETIME NULL');
     }
+    // bilans sanguins (partie de Fyras), à part des réponses du questionnaire
+    $db->query('CREATE TABLE IF NOT EXISTS bilans (
+        id INT AUTO_INCREMENT PRIMARY KEY, uid CHAR(8) NOT NULL, date_key VARCHAR(40) NOT NULL, data VARCHAR(255) NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY (uid) REFERENCES patients(uid) ON DELETE CASCADE)');
     if (!$has('users', 'service')) {
         $db->query("ALTER TABLE users ADD COLUMN service VARCHAR(120) NOT NULL DEFAULT ''");
     }
@@ -71,6 +75,9 @@ function patient_full(PDO $db, string $uid): ?array {
 
     $st = $db->prepare('SELECT text, created_at FROM patient_questions WHERE uid = ? ORDER BY id'); $st->execute([$uid]);
     $p['questions'] = $st->fetchAll();
+
+    $st = $db->prepare('SELECT date_key, data FROM bilans WHERE uid = ? ORDER BY id'); $st->execute([$uid]);
+    $p['bilans'] = $st->fetchAll();
 
     try {   // table ajoutée par maj_prelevements.sql
         $st = $db->prepare('SELECT * FROM prelevements WHERE uid = ? ORDER BY id'); $st->execute([$uid]);
@@ -192,6 +199,17 @@ switch ($action) {
         $db->prepare('DELETE FROM answers WHERE uid = ?')->execute([$b['uid']]);
         $st = $db->prepare('INSERT INTO answers (uid, question, answer) VALUES (?, ?, ?)');
         foreach ($b['answers'] as $qa) $st->execute([$b['uid'], $qa[0], $qa[1]]);
+        $db->commit();
+        out(['ok' => true]);
+
+    // ------------------------------------------------------------ PARTIE FYRAS
+    case 'bilans':                           // { uid, bilans: [[« Bilan sanguin · AAAA-MM-JJ », valeurs], ...] }
+        need($b, ['uid', 'bilans']);
+        $db->beginTransaction();
+        $db->prepare('DELETE FROM bilans WHERE uid = ?')->execute([$b['uid']]);
+        $db->prepare("DELETE FROM answers WHERE uid = ? AND question LIKE 'Bilan sanguin%'")->execute([$b['uid']]); // anciens emplacements
+        $st = $db->prepare('INSERT INTO bilans (uid, date_key, data) VALUES (?, ?, ?)');
+        foreach ($b['bilans'] as $kv) $st->execute([$b['uid'], $kv[0], $kv[1]]);
         $db->commit();
         out(['ok' => true]);
 

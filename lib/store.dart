@@ -52,6 +52,10 @@ class PatientRecord {
   List<(String, String)>? answers;
   DateTime? answersAt;
 
+  /// Bilans sanguins (partie de Fyras) : (« Bilan sanguin · AAAA-MM-JJ », valeurs codées). À part des réponses,
+  /// pour ne pas créer de faux « formulaire rempli » ni être effacés quand la patiente remplit le questionnaire.
+  List<(String, String)> bilans = [];
+
   /// Score calculé sur le téléphone de l'agente (session agente). Jamais montré à la patiente.
   double? score;
   /// Les 5 mesures de la ponction et le tri à deux seuils (benin / doute / prioritaire).
@@ -122,7 +126,16 @@ class FullaStore extends ChangeNotifier {
     p.village = '${j['village'] ?? ''}';
     p.language = '${j['language'] ?? p.language}';
     final ans = (j['answers'] as List?) ?? const [];
-    if (ans.isNotEmpty) p.answers = [for (final a in ans) ('${(a as Map)['question']}', '${a['answer']}')];
+    final bl = (j['bilans'] as List?) ?? const [];
+    if (bl.isNotEmpty) p.bilans = [for (final b in bl) ('${(b as Map)['date_key']}', '${b['data']}')];
+    if (ans.isNotEmpty) {
+      final all = [for (final a in ans) ('${(a as Map)['question']}', '${a['answer']}')];
+      // anciens bilans rangés dans les réponses (avant la table bilans) : on les déplace
+      final old = [for (final a in all) if (a.$1.startsWith(_bilanPrefix)) a];
+      if (bl.isEmpty && old.isNotEmpty) p.bilans = old;
+      final rest = [for (final a in all) if (!a.$1.startsWith(_bilanPrefix)) a];
+      p.answers = rest.isEmpty ? null : rest;
+    }
     final an = j['analysis'] as Map?;
     if (an != null) {
       p.score = _d(an['score']);
@@ -307,6 +320,17 @@ class FullaStore extends ChangeNotifier {
     p.answersAt = DateTime.now();
     notifyListeners();
     Api.send('answers', {'uid': uid, 'answers': [for (final (q, a) in answers) [q, a]]});
+  }
+
+  static const _bilanPrefix = 'Bilan sanguin · '; // = Bilan.prefix (partie de Fyras)
+
+  /// Enregistre tous les bilans sanguins d'une patiente (partie de Fyras), sans toucher à ses réponses.
+  void saveBilans(String uid, List<(String, String)> bilans) {
+    final p = _byUid[uid];
+    if (p == null) return;
+    p.bilans = bilans;
+    notifyListeners();
+    Api.send('bilans', {'uid': uid, 'bilans': [for (final (k, v) in bilans) [k, v]]});
   }
 
   void saveScore(String uid, double score, {List<double>? measures, String triage = 'doute'}) {

@@ -130,7 +130,7 @@ class _EquilibreLiveState extends State<EquilibreLive> with TickerProviderStateM
   Map<String, double> get _now => {..._v, ..._sim};
   double get _measured => FyrasModel.predict(_v);
   bool get _prog => _programme ?? FyrasModel.aSurveiller(_measured);
-  List<Bilan> get _bilans => Bilan.listFrom(_patient?.answers);
+  List<Bilan> get _bilans => Bilan.listFrom(_patient?.bilans);
 
   Set<LiveCard> get _available => {
         if (_v.isNotEmpty || _uid != null) LiveCard.valeurs,
@@ -304,8 +304,7 @@ class _EquilibreLiveState extends State<EquilibreLive> with TickerProviderStateM
     if (p == null) return 'Choisis d’abord une patiente : dis « patiente » et son prénom.';
     final today = DateTime.now().toIso8601String().substring(0, 10);
     final b = Bilan(date: today, values: Map.of(_v), score: _measured, programme: _prog);
-    final old = p.answers ?? const <(String, String)>[];
-    _store.saveAnswers(p.uid, [...old.where((a) => a.$1 != b.toAnswer().$1), b.toAnswer()]);
+    _store.saveBilans(p.uid, b.addTo(p.bilans));
     _saved = true;
     _bump(LiveCard.suivi);
     return 'Bilan enregistré. Elle le verra sur la Planète Menthe, sans score.';
@@ -548,7 +547,9 @@ class _EquilibreLiveState extends State<EquilibreLive> with TickerProviderStateM
     final cx = pad + cw + gap, cWidth = s.width - 2 * (pad + cw + gap);
     final out = <LiveCard, Rect>{};
     if (cards.isEmpty) return out;
-    out[cards.first] = Rect.fromLTWH(cx, s.height * 0.49, cWidth, s.height * 0.51 - pad - 104); // focus, au-dessus de la saisie
+    // focus, au-dessus de la saisie ; colonne centrale étroite (dans l'app, à côté du menu) : les suggestions passent sur 3 lignes
+    final input = cWidth < 470 ? 176.0 : 110.0;
+    out[cards.first] = Rect.fromLTWH(cx, s.height * 0.49, cWidth, s.height * 0.51 - pad - input);
     final right = [for (var i = 1; i < cards.length; i += 2) cards[i]];
     final left = [for (var i = 2; i < cards.length; i += 2) cards[i]];
     void column(List<LiveCard> col, double x) {
@@ -649,7 +650,8 @@ class _EquilibreLiveState extends State<EquilibreLive> with TickerProviderStateM
                 ? 'touche le noyau pour ouvrir le micro'
                 : (_wake && !armed ? 'micro ouvert · dis « Docteur »…' : 'j’écoute… (conversation ouverte 8 s)');
     return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+      // en-tête : se réduit au lieu de déborder quand la colonne centrale est étroite
+      FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, children: [
         const Text('Équilibre Live', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: _ink, letterSpacing: 0.5)),
         const SizedBox(width: 10),
         if (_patient != null)
@@ -689,7 +691,7 @@ class _EquilibreLiveState extends State<EquilibreLive> with TickerProviderStateM
         ),
         if (widget.onExit != null)
           IconButton(tooltip: 'Panneau classique', onPressed: widget.onExit, icon: const Icon(Icons.view_agenda_rounded, color: _sub, size: 20)),
-      ]),
+      ])),
       const SizedBox(height: 4),
       Expanded(
         child: GestureDetector(

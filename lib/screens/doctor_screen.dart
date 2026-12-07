@@ -239,10 +239,13 @@ class _DoctorScreenState extends State<DoctorScreen> {
     return Container(
       decoration: const BoxDecoration(color: kPrune),
       padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).padding.top + 10, 8, 10),
-      child: Row(children: [
+      // petits téléphones : boutons plus serrés (les 6 boutons et le logo tiennent dès 320 px)
+      child: IconButtonTheme(
+        data: IconButtonThemeData(style: IconButton.styleFrom(visualDensity: MediaQuery.sizeOf(context).width < 400 ? VisualDensity.compact : null)),
+        child: Row(children: [
         Image.asset('assets/images/logo.png', width: 36),
         const SizedBox(width: 8),
-        // « Fulla » en grand, « médecin » dessous : tient à côté des 5 boutons, même sur un petit téléphone
+        // « Fulla » en grand, « médecin » dessous : tient à côté des 6 boutons, même sur un petit téléphone
         const Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Text('Fulla', maxLines: 1, style: TextStyle(fontSize: 20, height: 1.1, fontWeight: FontWeight.w900, color: Color(0xFFFFB3D4))),
@@ -269,22 +272,22 @@ class _DoctorScreenState extends State<DoctorScreen> {
           onPressed: () => setState(() => _menu = _menu == 7 ? 6 : 7),
           icon: const Icon(Icons.favorite_rounded, color: Color(0xFFFFB3D4)),
         ),
-        IconButton(
-          tooltip: 'Fulla Équilibre (Fyras)',
-          onPressed: () => setState(() => _menu = _menu == 8 ? 6 : 8),
-          icon: const Icon(Icons.bloodtype_rounded, color: Color(0xFFFFB3D4)),
-        ),
-        IconButton(
-          tooltip: 'Tri cytologie (Najd)',
-          onPressed: () => setState(() => _menu = _menu == 9 ? 6 : 9),
-          icon: const Icon(Icons.science_rounded, color: Color(0xFFFFB3D4)),
+        // Fyras et Najd réunis dans un seul bouton : la barre tient sur un petit téléphone
+        PopupMenuButton<int>(
+          tooltip: 'Autres outils',
+          icon: Icon(_menu == 8 ? Icons.bloodtype_rounded : _menu == 9 ? Icons.science_rounded : Icons.apps_rounded, color: const Color(0xFFFFB3D4)),
+          onSelected: (i) => setState(() => _menu = i),
+          itemBuilder: (_) => const [
+            PopupMenuItem(value: 8, child: ListTile(leading: Icon(Icons.bloodtype_rounded, color: NsColors.ok), title: Text('Fulla Équilibre'), subtitle: Text('bilan sanguin · Fyras'))),
+            PopupMenuItem(value: 9, child: ListTile(leading: Icon(Icons.science_rounded, color: Color(0xFF4C7BD8)), title: Text('Tri cytologie'), subtitle: Text('lames · Najd'))),
+          ],
         ),
         IconButton(
           tooltip: 'Changer de session',
           onPressed: () => switchSession(context),
           icon: const Icon(Icons.swap_horiz_rounded, color: Color(0xFFFFB3D4)),
         ),
-      ]),
+      ])),
     );
   }
 

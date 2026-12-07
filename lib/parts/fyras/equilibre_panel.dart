@@ -86,8 +86,7 @@ class _EquilibrePanelState extends State<EquilibrePanel> {
     if (p != null) {
       final today = DateTime.now().toIso8601String().substring(0, 10);
       final b = Bilan(date: today, values: v, score: FyrasModel.predict(v), programme: _programme);
-      final old = p.answers ?? const <(String, String)>[];
-      _store.saveAnswers(p.uid, [...old.where((a) => a.$1 != b.toAnswer().$1), b.toAnswer()]);
+      _store.saveBilans(p.uid, b.addTo(p.bilans));
     }
     setState(() => _saved = true);
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -178,7 +177,7 @@ class _EquilibrePanelState extends State<EquilibrePanel> {
     final moved = _lever.entries.any((e) => e.value != v[e.key]);
     final poids = FyrasModel.poids(v).entries.toList()..sort((a, b) => b.value.compareTo(a.value));
     final today = DateTime.now().toIso8601String().substring(0, 10);
-    final prev = Bilan.listFrom(p?.answers).where((b) => b.date != today).lastOrNull; // pas le bilan qu'on vient d'enregistrer
+    final prev = Bilan.listFrom(p?.bilans).where((b) => b.date != today).lastOrNull; // pas le bilan qu'on vient d'enregistrer
     return Card2D(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
@@ -284,7 +283,7 @@ class _EquilibrePanelState extends State<EquilibrePanel> {
 
   // ------------------------------------------------ 3 · suivi : changement réel ou bruit du labo ?
   Widget _followCard(PatientRecord p) {
-    final list = Bilan.listFrom(p.answers);
+    final list = Bilan.listFrom(p.bilans);
     if (list.isEmpty) return const EmptyState(icon: Icons.history_rounded, title: 'Pas encore de bilan pour cette patiente');
     return Card2D(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

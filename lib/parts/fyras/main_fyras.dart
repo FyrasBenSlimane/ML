@@ -35,11 +35,11 @@ class _SandboxState extends State<_Sandbox> {
   int _run = 0; // change → le panneau repart de zéro
 
   FullaStore get _st => FullaStore.instance;
-  List<(String, String)> get _answers => _st.current?.answers ?? const [];
+  List<(String, String)> get _bilans => _st.current?.bilans ?? const [];
 
   /// Efface les bilans de la patiente (et seulement eux) : tout le parcours recommence.
   void _restart() {
-    _st.saveAnswers(_st.currentUid!, [for (final a in _answers) if (!a.$1.startsWith(Bilan.prefix)) a]);
+    _st.saveBilans(_st.currentUid!, const []);
     setState(() {
       _doctor = true;
       _run++;
@@ -49,9 +49,8 @@ class _SandboxState extends State<_Sandbox> {
   /// Recule les bilans de 3 mois : on peut saisir aujourd'hui le bilan de contrôle et voir le suivi.
   void _plus3Months() {
     String back(String d) => DateTime.parse(d).subtract(const Duration(days: 91)).toIso8601String().substring(0, 10);
-    _st.saveAnswers(_st.currentUid!, [
-      for (final a in _answers) if (!a.$1.startsWith(Bilan.prefix)) a,
-      for (final b in Bilan.listFrom(_answers)) Bilan(date: back(b.date), values: b.values, score: b.score, programme: b.programme).toAnswer(),
+    _st.saveBilans(_st.currentUid!, [
+      for (final b in Bilan.listFrom(_bilans)) Bilan(date: back(b.date), values: b.values, score: b.score, programme: b.programme).toAnswer(),
     ]);
     setState(() {
       _doctor = true;

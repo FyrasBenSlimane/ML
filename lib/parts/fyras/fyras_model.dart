@@ -6,7 +6,7 @@ import 'dart:math' as math;
 
 part 'fyras_weights.dart';
 
-/// Un bilan sanguin enregistré (dans les réponses de la patiente, comme la réponse « famille » de Fayçal).
+/// Un bilan sanguin enregistré (FullaStore : PatientRecord.bilans, à part des réponses du questionnaire).
 class Bilan {
   const Bilan({required this.date, required this.values, required this.score, required this.programme});
   final String date; // AAAA-MM-JJ
@@ -28,6 +28,9 @@ class Bilan {
     if (vals.length != FyrasModel.features.length) return null;
     return Bilan(date: key.substring(prefix.length), values: vals, score: double.tryParse(kv['score'] ?? '') ?? FyrasModel.predict(vals), programme: kv['programme'] == '1');
   }
+
+  /// La liste après ajout (ou remplacement, même jour) de ce bilan.
+  List<(String, String)> addTo(List<(String, String)> old) => [...old.where((a) => a.$1 != toAnswer().$1), toAnswer()];
 
   /// Tous les bilans d'une patiente, du plus ancien au plus récent.
   static List<Bilan> listFrom(List<(String, String)>? answers) =>
