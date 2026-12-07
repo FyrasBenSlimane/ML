@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../widgets/space.dart';
@@ -87,7 +89,11 @@ class HomeScreen extends StatelessWidget {
             final unseen = me?.carePlan != null && !me!.carePlan!.seenByPatient;
             final wide = box.maxWidth > 760;
             // 6 planètes de même taille : une par membre du groupe
-            final size = wide ? (box.maxWidth / 6.2).clamp(130.0, 210.0) : (box.maxWidth / 2.8).clamp(110.0, 170.0);
+            // ordinateur : 2 rangées de planètes doivent tenir sous l'en-tête (et ses bandeaux) sans couper le haut
+            final banners = (me != null && me.messages.isNotEmpty) || unseen ? 70.0 : 0.0;
+            final size = wide
+                ? math.min((box.maxWidth / 6.2).clamp(130.0, 210.0), ((box.maxHeight - 230 - banners) / 2.5).clamp(110.0, 210.0))
+                : (box.maxWidth / 2.8).clamp(110.0, 170.0);
             final planets = [
               FloatingPlanet(
                 image: 'assets/images/planet.png', size: size, glow: const Color(0xFFFF5FA2), spinSeconds: 18, floatPhase: 0,
@@ -162,6 +168,8 @@ class HomeScreen extends StatelessWidget {
                 ),
               if (FullaStore.instance.currentUid != null)
                 Padding(padding: const EdgeInsets.only(top: 8), child: UidBadge(uid: FullaStore.instance.currentUid!)),
+              // message et plan de soin côte à côte : les 6 planètes gardent leur place
+              Wrap(alignment: WrapAlignment.center, spacing: 12, children: [
               if (me != null && me.messages.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 10),
@@ -207,6 +215,7 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ),
                 ),
+              ]),
               Expanded(
                 child: Center(
                   child: SingleChildScrollView(

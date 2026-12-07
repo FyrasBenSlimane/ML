@@ -77,7 +77,17 @@ class _DoctorScreenState extends State<DoctorScreen> {
   bool _isDone(_Case c) => c.real ? _store.byUid(c.id)?.appointment != null : _done.contains(c.id);
   int _menu = 6; // on ouvre sur la Caravane (cas reçus)
   final Set<String> _done = {};
-  String _date = 'Lun. 30 nov.';
+  /// Les 3 prochains jours ouvrés (à partir de demain) : jamais une date passée.
+  static final List<String> _dates = () {
+    const j = ['Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.', 'Dim.'];
+    const m = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+    final out = <String>[];
+    for (var d = DateTime.now().add(const Duration(days: 1)); out.length < 3; d = d.add(const Duration(days: 1))) {
+      if (d.weekday <= 5) out.add('${j[d.weekday - 1]} ${d.day} ${m[d.month - 1]}');
+    }
+    return out;
+  }();
+  String _date = _dates.first;
   String _hour = '09:00';
   String _transport = 'Caravane rose';
   bool _banner = false;
@@ -738,7 +748,7 @@ class _DoctorScreenState extends State<DoctorScreen> {
         const Divider(height: 34),
         const Text('Décision', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: NsColors.ink)),
         const SizedBox(height: 10),
-        _choices('Date', ['Lun. 30 nov.', 'Mar. 1 déc.', 'Jeu. 3 déc.'], _date, (v) => setState(() => _date = v)),
+        _choices('Date', _dates, _date, (v) => setState(() => _date = v)),
         _choices('Heure', ['09:00', '11:00', '14:30'], _hour, (v) => setState(() => _hour = v)),
         _choices('Transport', ['Caravane rose', 'Taxi collectif', 'Par ses moyens'], _transport, (v) => setState(() => _transport = v)),
         const SizedBox(height: 14),
