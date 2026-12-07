@@ -16,6 +16,8 @@ const _mint = NsColors.ok;
 const _demoUid = 'FUL-DEMO';
 /// femme de démonstration du notebook (profil médian « à surveiller »)
 const _demo = {'BMI': 31.6, 'Glucose': 100.0, 'Insulin': 9.7, 'Resistin': 29.6};
+/// profil dans l'habituel (pour tester l'autre branche du parcours)
+const _calme = {'BMI': 24.0, 'Glucose': 85.0, 'Insulin': 4.0, 'Resistin': 8.0};
 
 class EquilibrePanel extends StatefulWidget {
   const EquilibrePanel({super.key, required this.wide, this.live = false});
@@ -41,6 +43,7 @@ class _EquilibrePanelState extends State<EquilibrePanel> {
   void initState() {
     super.initState();
     _fill(_demo);
+    WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _compute() : null); // profil visible tout de suite
   }
 
   @override
@@ -57,25 +60,58 @@ class _EquilibrePanelState extends State<EquilibrePanel> {
     }
   }
 
-  void _pick(String uid) => setState(() {
-        _uid = uid;
-        _values = null;
-        _saved = false;
-        _fill(uid == _demoUid ? _demo : const {}); // vraie patiente : nouvelle prise de sang, champs vides
-      });
+  void _pick(String uid) {
+    setState(() {
+      _uid = uid;
+      _saved = false;
+    });
+    _load(uid == _demoUid ? _demo : const {}); // vraie patiente : nouvelle prise de sang, champs vides
+  }
 
+  /// Remplit les 4 champs (scénario de test) et calcule tout de suite.
+  void _load(Map<String, double> v) {
+    _fill(v);
+    _compute();
+  }
+
+  /// Démo : recule les bilans de cette patiente de 3 mois (le contrôle saisi ensuite montre l'évolution).
+  void _plus3Months() {
+    final p = _store.byUid(_uid);
+    if (p == null) return;
+    String back(String d) => DateTime.parse(d).subtract(const Duration(days: 91)).toIso8601String().substring(0, 10);
+    _store.saveBilans(p.uid, [for (final b in Bilan.listFrom(p.bilans)) Bilan(date: back(b.date), values: b.values, score: b.score, programme: b.programme).toAnswer()]);
+    setState(() => _saved = false);
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Démo : ses bilans ont 3 mois de plus · saisis le contrôle (« Contrôle : progrès »)')));
+  }
+
+  double? _num(String f) => double.tryParse(_ctrl[f]!.text.trim().replaceAll(',', '.'));
+
+  /// Message sous un champ : vide (rien), hors bornes (erreur) ; null = valeur correcte.
+  String? _fieldError(String f) {
+    final t = _ctrl[f]!.text.trim();
+    if (t.isEmpty) return null;
+    final x = _num(f);
+    final (lo, hi) = FyrasModel.ranges[f]!;
+    if (x == null) return 'un nombre';
+    if (x < lo || x > hi) return 'entre ${lo.toStringAsFixed(0)} et ${hi.toStringAsFixed(0)}';
+    return null;
+  }
+
+  /// Calcul en direct : dès que les 4 valeurs sont valides, le profil s'affiche (pas de bouton à presser).
   void _compute() {
-    final raw = {for (final f in FyrasModel.features) f: double.tryParse(_ctrl[f]!.text.trim().replaceAll(',', '.'))};
-    final err = FyrasModel.invalid(raw);
-    if (err != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Valeur à vérifier · $err')));
+    final raw = {for (final f in FyrasModel.features) f: _num(f)};
+    if (FyrasModel.invalid(raw) != null) {
+      setState(() => _values = null);
       return;
     }
     final v = raw.map((k, x) => MapEntry(k, x!));
+    if (_values != null && FyrasModel.features.every((f) => _values![f] == v[f])) return;
+    final watchNow = FyrasModel.aSurveiller(FyrasModel.predict(v));
     setState(() {
+      // la case « programme » ne suit le profil que s'il change de niveau (sinon on garde le choix du médecin)
+      if (_values == null || FyrasModel.aSurveiller(FyrasModel.predict(_values!)) != watchNow) _programme = watchNow;
       _values = v;
       _lever = {for (final f in FyrasModel.levers.keys) f: v[f]!};
-      _programme = FyrasModel.aSurveiller(FyrasModel.predict(v));
       _saved = false;
     });
   }
@@ -105,8 +141,8 @@ class _EquilibrePanelState extends State<EquilibrePanel> {
         final p = _store.byUid(_uid);
         final entry = Reveal(delay: 80, child: _entryCard());
         final result = _values == null
-            ? const Card2D(child: Text('Saisis les 4 valeurs du bilan puis « Calculer le profil ».', style: TextStyle(color: NsColors.sub)))
-            : Reveal(delay: 180, child: _resultCard(p, _values!));
+            ? const Card2D(child: Text('Le profil apparaît ici dès que les 4 valeurs sont valides.', style: TextStyle(color: NsColors.sub)))
+            : _resultCard(p, _values!);
         return SingleChildScrollView(
           padding: EdgeInsets.all(pad),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -146,10 +182,35 @@ class _EquilibrePanelState extends State<EquilibrePanel> {
   }
 
   // ------------------------------------------------ 1 · saisie
-  Widget _entryCard() => Card2D(
+  Widget _entryCard() {
+    final last = Bilan.listFrom(_store.byUid(_uid)?.bilans).lastOrNull;
+    // scénarios de test en un clic : les deux branches du parcours, un contrôle à 3 mois, une faute de frappe
+    final scenarios = <(String, Map<String, double>)>[
+      ('À surveiller', _demo),
+      ('Habituel', _calme),
+      if (last != null) ('Contrôle : progrès', {...last.values, 'Glucose': (last.values['Glucose']! * 0.85).roundToDouble(), 'Insulin': double.parse((last.values['Insulin']! * 0.7).toStringAsFixed(1))}),
+      if (last != null) ('Contrôle : stable', last.values),
+    ];
+    return Card2D(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('1 · Prise de sang', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: NsColors.ink)),
           const Text('valeurs du laboratoire, à jeun', style: TextStyle(fontSize: 13, color: NsColors.sub)),
+          if (last != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text('Dernier bilan : ${last.date} · glycémie ${last.values['Glucose']!.toStringAsFixed(0)} · insuline ${last.values['Insulin']}',
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: _mint)),
+            ),
+          const SizedBox(height: 10),
+          Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            const Text('Essayer :', style: TextStyle(fontSize: 12.5, color: NsColors.sub)),
+            for (final (label, v) in scenarios) Chip2D(label: label, selected: false, color: _mint, onTap: () => _load(v)),
+            // démo : le bilan du jour devient celui d'il y a 3 mois, pour saisir tout de suite le contrôle
+            if (last != null && last.date == DateTime.now().toIso8601String().substring(0, 10))
+              Chip2D(label: '⏩ +3 mois (démo)', selected: false, color: NsColors.violet, onTap: _plus3Months),
+            Chip2D(label: 'Faute de frappe', selected: false, color: NsColors.alert, onTap: () => _load({..._demo, 'Glucose': 1000})),
+            Chip2D(label: 'Vider', selected: false, color: NsColors.sub, onTap: () => _load(const {})),
+          ]),
           const SizedBox(height: 14),
           Wrap(spacing: 12, runSpacing: 12, children: [
             for (final f in FyrasModel.features)
@@ -158,15 +219,24 @@ class _EquilibrePanelState extends State<EquilibrePanel> {
                 child: TextField(
                   controller: _ctrl[f],
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  onSubmitted: (_) => _compute(),
-                  decoration: InputDecoration(labelText: FyrasModel.labels[f], suffixText: FyrasModel.units[f], border: const OutlineInputBorder(), isDense: true),
+                  onChanged: (_) => _compute(),
+                  decoration: InputDecoration(
+                    labelText: FyrasModel.labels[f],
+                    suffixText: FyrasModel.units[f],
+                    errorText: _fieldError(f),
+                    helperText: _fieldError(f) == null ? '${FyrasModel.ranges[f]!.$1.toStringAsFixed(0)}–${FyrasModel.ranges[f]!.$2.toStringAsFixed(0)}' : null,
+                    border: const OutlineInputBorder(),
+                    isDense: true,
+                  ),
                 ),
               ),
           ]),
-          const SizedBox(height: 14),
-          Button2D(color: _mint, onTap: _compute, child: const Text('Calculer le profil')),
+          const SizedBox(height: 6),
+          Text(_values == null ? 'Calcul automatique dès que les 4 valeurs sont valides.' : '✓ Profil calculé',
+              style: TextStyle(fontSize: 12, color: _values == null ? NsColors.sub : _mint, fontWeight: FontWeight.w700)),
         ]),
       );
+  }
 
   // ------------------------------------------------ 2 · profil + curseurs d'objectif
   Widget _resultCard(PatientRecord? p, Map<String, double> v) {
