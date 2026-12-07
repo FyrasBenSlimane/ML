@@ -234,13 +234,11 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
 
   Widget _progress() {
     final t = _total;
-    return SizedBox(
-      width: 220,
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        GlossBar(value: t == 0 ? 0 : (_asked / t).clamp(0.0, 1.0), height: 12),
-        const SizedBox(height: 4),
-        Text('$_asked / $t réponses', style: const TextStyle(fontSize: 12, color: NsColors.sub, fontWeight: FontWeight.w700)),
-      ]),
+    // une fleur : un pétale se colore à chaque réponse
+    return LayoutBuilder(
+      builder: (context, box) => box.maxWidth < 200
+          ? Text('$_asked / $t réponses 🌸', style: const TextStyle(fontSize: 12, color: NsColors.sub, fontWeight: FontWeight.w700))
+          : PetalProgress(done: _asked, total: t, size: 110),
     );
   }
 }

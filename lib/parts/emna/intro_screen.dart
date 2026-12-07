@@ -43,6 +43,8 @@ class _IntroScreenState extends State<IntroScreen> with TickerProviderStateMixin
   late final AnimationController _drop = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
   late final AnimationController _bus = AnimationController(vsync: this, duration: const Duration(seconds: 12));
   late final AnimationController _decor = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800));
+  // gerbe de pétales du bouton « Discuter avec Emna »
+  late final AnimationController _btnBurst = AnimationController(vsync: this, duration: const Duration(milliseconds: 600));
 
   // Fraises, champignons, fleurs, cœurs autour de toi (décalages en pixels depuis le centre)
   static final List<(double, double, String, double)> _decoItems = () {
@@ -103,7 +105,7 @@ class _IntroScreenState extends State<IntroScreen> with TickerProviderStateMixin
 
   @override
   void dispose() {
-    for (final c in [_spin, _twinkle, _planetFade, _pulse, _petals, _drop, _bus, _decor]) {
+    for (final c in [_spin, _twinkle, _planetFade, _pulse, _petals, _drop, _bus, _decor, _btnBurst]) {
       c.dispose();
     }
     super.dispose();
@@ -431,33 +433,83 @@ class _IntroScreenState extends State<IntroScreen> with TickerProviderStateMixin
             listenable: FullaStore.instance,
             builder: (context, _) {
               final done = FullaStore.instance.current?.answers != null;
-              return ConstrainedBox(
+              final card = ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 440),
                 child: ClayCard(
                 radius: 30,
                 padding: const EdgeInsets.all(22),
                 shadow: Colors.black,
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  const TalkingAvatar(persona: kEmnaPersona, talking: true, size: 84),
+                  // 1 · Emna salue : petit balancement + bulle « Coucou ! »
+                  SizedBox(
+                    width: double.infinity,
+                    height: 110,
+                    child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
+                      AnimatedBuilder(
+                        animation: _pulse,
+                        builder: (context, child) => Transform.rotate(angle: sin(_pulse.value * 2 * pi) * 0.07, alignment: Alignment.bottomCenter, child: child),
+                        child: const TalkingAvatar(persona: kEmnaPersona, talking: true, size: 84),
+                      ),
+                      Positioned(
+                        right: 0,
+                        top: 0,
+                        child: AnimatedBuilder(
+                          animation: _pulse,
+                          builder: (context, child) => Transform.translate(offset: Offset(0, sin(_pulse.value * 2 * pi) * 3), child: child),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: const BorderRadius.only(topLeft: Radius.circular(16), topRight: Radius.circular(16), bottomRight: Radius.circular(16), bottomLeft: Radius.circular(4)),
+                              border: Border.all(color: NsColors.pinkSoft, width: 2),
+                              boxShadow: [BoxShadow(color: NsColors.pink.withOpacity(0.2), blurRadius: 10, offset: const Offset(0, 4))],
+                            ),
+                            child: Text(done ? 'Re-coucou ! 🌸' : 'Coucou ! On y va\nensemble ? 💗',
+                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: NsColors.pink)),
+                          ),
+                        ),
+                      ),
+                    ]),
+                  ),
                   Text(done ? 'Ton formulaire est envoyé' : 'Mon formulaire',
                       style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: NsColors.ink)),
                   const SizedBox(height: 6),
                   Text(
                     done
                         ? 'Le médecin a reçu tes réponses. Emna peut t’aider à les modifier si quelque chose a changé.'
-                        : 'Emna te pose 6 petites questions, comme une discussion. Tes réponses partent au médecin avec ton code.',
+                        : 'Emna te pose quelques petites questions, comme une discussion. Tes réponses partent au médecin avec ton code.',
                     textAlign: TextAlign.center,
                     style: const TextStyle(color: NsColors.sub),
                   ),
                   const SizedBox(height: 16),
-                  Pill3D(
-                    width: double.infinity,
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const QuestionnaireScreen())),
-                    child: Text(done ? 'Modifier avec Emna' : 'Discuter avec Emna', style: const TextStyle(fontSize: 17)),
+                  // 4 · bouton qui respire + gerbe de pétales au clic
+                  AnimatedBuilder(
+                    animation: _pulse,
+                    builder: (context, child) => Transform.scale(scale: 1 + 0.035 * sin(_pulse.value * 2 * pi), child: child),
+                    child: CustomPaint(
+                      foregroundPainter: _ButtonPetals(_btnBurst),
+                      child: Pill3D(
+                        width: double.infinity,
+                        onTap: () {
+                          if (_btnBurst.isAnimating) return;
+                          _btnBurst.forward(from: 0);
+                          Future.delayed(const Duration(milliseconds: 380), () {
+                            if (mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => const QuestionnaireScreen()));
+                          });
+                        },
+                        child: Text(done ? 'Modifier avec Emna 💬' : 'Discuter avec Emna 💬', style: const TextStyle(fontSize: 17)),
+                      ),
+                    ),
                   ),
                 ]),
               ),
               );
+              return Stack(clipBehavior: Clip.none, children: [
+                card,
+                // 7 · fleurs-stickers dans les coins
+                Positioned(left: -14, top: -14, child: Transform.rotate(angle: -0.35, child: Image.asset('assets/images/fleur.png', width: 46))),
+                Positioned(right: -12, top: -16, child: Transform.rotate(angle: 0.4, child: Image.asset('assets/images/fleur.png', width: 38))),
+              ]);
             },
           ),
           const SizedBox(height: 18),
@@ -533,4 +585,33 @@ class _PastelMapPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Pétales qui jaillissent du bouton « Discuter avec Emna ».
+class _ButtonPetals extends CustomPainter {
+  _ButtonPetals(this.t) : super(repaint: t);
+  final Animation<double> t;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final v = t.value;
+    if (v == 0 || v == 1) return;
+    final c = size.center(Offset.zero);
+    final paint = Paint();
+    const cols = [Color(0xFFFF8FC2), Colors.white, Color(0xFFFFC2E0), Color(0xFFE2457F)];
+    for (var i = 0; i < 18; i++) {
+      final a = i * 2 * pi / 18 + (i.isEven ? 0.15 : -0.1);
+      final d = (40 + size.width * 0.35) * Curves.easeOutCubic.transform(v);
+      final pos = c + Offset(cos(a) * d, sin(a) * d * 0.55 + v * v * 30);
+      paint.color = cols[i % cols.length].withOpacity((1 - v) * 0.95);
+      canvas.save();
+      canvas.translate(pos.dx, pos.dy);
+      canvas.rotate(a + v * 4);
+      canvas.drawOval(Rect.fromCenter(center: Offset.zero, width: 13 * (1 - v * 0.4), height: 8 * (1 - v * 0.4)), paint);
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ButtonPetals old) => false;
 }

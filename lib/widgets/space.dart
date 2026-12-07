@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import 'bloom_planet.dart';
 import 'fx3d.dart';
 import 'package:neuroscan/theme.dart';
 
@@ -119,8 +120,10 @@ class _SkyPainter extends CustomPainter {
 class FloatingPlanet extends StatefulWidget {
   const FloatingPlanet({
     super.key, required this.image, required this.size, required this.glow,
-    this.spinSeconds = 20, this.floatPhase = 0, this.onTap, this.label, this.sublabel, this.badge,
+    this.spinSeconds = 20, this.floatPhase = 0, this.onTap, this.label, this.sublabel, this.badge, this.bloom,
   });
+  /// Si donné : planète fleurie dessinée en direct (style Pinky Promise) au lieu de l'image.
+  final BloomPalette? bloom;
   /// Petite pastille 3D (ex. « 1 » = nouvelle notification).
   final String? badge;
   final String image;
@@ -193,7 +196,14 @@ class _FloatingPlanetState extends State<FloatingPlanet> with TickerProviderStat
                   decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [
                     BoxShadow(color: widget.glow.withOpacity(_hover ? 0.85 : 0.55), blurRadius: _hover ? 70 : 45, spreadRadius: _hover ? 10 : 4),
                   ]),
-                  child: RotationTransition(turns: _spin, child: Image.asset(widget.image, fit: BoxFit.contain)),
+                  child: widget.bloom != null
+                      // la planète peinte remplit ~60 % de son carré : 1,5 × → même taille de corps que les autres
+                      ? OverflowBox(
+                          maxWidth: widget.size * 1.5,
+                          maxHeight: widget.size * 1.5,
+                          child: BloomPlanet(palette: widget.bloom!, size: widget.size * 1.5, turnSeconds: widget.spinSeconds),
+                        )
+                      : RotationTransition(turns: _spin, child: Image.asset(widget.image, fit: BoxFit.contain)),
                 ),
                 if (widget.badge != null)
                   Positioned(

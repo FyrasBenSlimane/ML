@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'package:neuroscan/theme.dart';
+import 'package:neuroscan/widgets/bloom_planet.dart';
 import 'package:neuroscan/widgets/fx3d.dart';
 import 'package:neuroscan/widgets/speech.dart';
 
@@ -490,6 +491,7 @@ class ChatBubble extends StatelessWidget {
           alignment: Alignment.centerRight,
           child: Container(
             margin: const EdgeInsets.only(left: 60, bottom: 10),
+            constraints: const BoxConstraints(maxWidth: 480),
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
             decoration: BoxDecoration(
               gradient: LinearGradient(
@@ -518,7 +520,9 @@ class ChatBubble extends StatelessWidget {
           _MiniAvatar(persona: p),
           const SizedBox(width: 8),
           Flexible(
-            child: Container(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: Container(
               padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, Color(0xFFFFF6FA)]),
@@ -527,7 +531,7 @@ class ChatBubble extends StatelessWidget {
                 boxShadow: [BoxShadow(color: p.color.withOpacity(0.16), blurRadius: 14, offset: const Offset(0, 6))],
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Flexible(
                     child: Text.rich(
                       TextSpan(children: [
@@ -548,6 +552,7 @@ class ChatBubble extends StatelessWidget {
                 ]),
                 if (msg.extra != null && !msg.writing) ...[const SizedBox(height: 10), msg.extra!],
               ]),
+            ),
             ),
           ),
         ]),
@@ -584,7 +589,7 @@ class TypingBubble extends StatefulWidget {
 }
 
 class _TypingBubbleState extends State<TypingBubble> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1000))..repeat();
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))..repeat();
 
   @override
   void dispose() {
@@ -605,17 +610,19 @@ class _TypingBubbleState extends State<TypingBubble> with SingleTickerProviderSt
               borderRadius: const BorderRadius.only(topLeft: Radius.circular(22), topRight: Radius.circular(22), bottomRight: Radius.circular(22), bottomLeft: Radius.circular(6)),
               boxShadow: [BoxShadow(color: widget.persona.color.withOpacity(0.15), blurRadius: 10, offset: const Offset(0, 5))],
             ),
+            // trois boutons de fleur qui s'ouvrent l'un après l'autre
             child: AnimatedBuilder(
               animation: _c,
               builder: (context, _) => Row(children: [
                 for (var k = 0; k < 3; k++)
-                  Transform.translate(
-                    offset: Offset(0, -5 * math.max(0.0, math.sin((_c.value - k * 0.18) * 2 * math.pi))),
-                    child: Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 3),
-                      width: 9,
-                      height: 9,
-                      decoration: BoxDecoration(shape: BoxShape.circle, color: widget.persona.color.withOpacity(0.5 + 0.2 * k)),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    child: CustomPaint(
+                      size: const Size(18, 18),
+                      painter: _BudPainter(
+                        open: math.max(0.0, math.sin((_c.value - k * 0.22) * 2 * math.pi)),
+                        color: widget.persona.color,
+                      ),
                     ),
                   ),
               ]),
@@ -665,8 +672,15 @@ class _ReplyChip extends StatefulWidget {
   State<_ReplyChip> createState() => _ReplyChipState();
 }
 
-class _ReplyChipState extends State<_ReplyChip> {
-  bool _hover = false, _down = false;
+class _ReplyChipState extends State<_ReplyChip> with SingleTickerProviderStateMixin {
+  bool _hover = false, _down = false, _picked = false;
+  late final AnimationController _burst = AnimationController(vsync: this, duration: const Duration(milliseconds: 520));
+
+  @override
+  void dispose() {
+    _burst.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -679,10 +693,21 @@ class _ReplyChipState extends State<_ReplyChip> {
         onTapDown: (_) => setState(() => _down = true),
         onTapCancel: () => setState(() => _down = false),
         onTapUp: (_) {
-          setState(() => _down = false);
-          widget.onTap();
+          if (_picked) return;
+          setState(() {
+            _down = false;
+            _picked = true;
+          });
+          // une petite gerbe de pétales, puis la réponse part
+          _burst.forward(from: 0);
+          Future.delayed(const Duration(milliseconds: 230), () {
+            if (mounted) _picked = false;
+            widget.onTap();
+          });
         },
-        child: AnimatedContainer(
+        child: CustomPaint(
+          foregroundPainter: _PetalBurstPainter(_burst, c),
+          child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
           transform: Matrix4.translationValues(0, _down ? 2 : (_hover ? -3 : 0), 0),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
@@ -701,9 +726,148 @@ class _ReplyChipState extends State<_ReplyChip> {
           ),
           child: Text(widget.label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: _hover ? Colors.white : darken(c, 0.15))),
         ),
+        ),
       ),
     );
   }
+}
+
+/// Pétales qui jaillissent d'une bulle touchée.
+class _PetalBurstPainter extends CustomPainter {
+  _PetalBurstPainter(this.t, this.color) : super(repaint: t);
+  final Animation<double> t;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final v = t.value;
+    if (v == 0 || v == 1) return;
+    final c = size.center(Offset.zero);
+    final paint = Paint();
+    for (var i = 0; i < 12; i++) {
+      final a = i * math.pi * 2 / 12 + (i.isEven ? 0.2 : -0.1);
+      final d = (size.shortestSide * 0.4 + 46) * Curves.easeOutCubic.transform(v);
+      final p = c + Offset(math.cos(a) * (d + size.width * 0.25), math.sin(a) * d * 0.8);
+      paint.color = (i % 3 == 0 ? Colors.white : (i.isEven ? color : lighten(color, 0.35))).withOpacity((1 - v) * 0.95);
+      canvas.save();
+      canvas.translate(p.dx, p.dy);
+      canvas.rotate(a + v * 3);
+      canvas.drawOval(Rect.fromCenter(center: Offset.zero, width: 10 * (1 - v * 0.4), height: 6 * (1 - v * 0.4)), paint);
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _PetalBurstPainter old) => false;
+}
+
+/// Petit bouton de fleur (5 pétales) : [open] 0 = fermé, 1 = ouvert.
+class _BudPainter extends CustomPainter {
+  _BudPainter({required this.open, required this.color});
+  final double open;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.shortestSide / 2;
+    final len = r * (0.45 + 0.55 * open), wid = len * (0.45 + 0.25 * open);
+    final petal = Paint()..color = Color.lerp(lighten(color, 0.35), color, 0.4 + 0.6 * open)!;
+    for (var i = 0; i < 5; i++) {
+      canvas.save();
+      canvas.translate(c.dx, c.dy);
+      canvas.rotate(i * 2 * math.pi / 5 + (1 - open) * 0.5);
+      canvas.drawPath(
+          Path()
+            ..moveTo(0, 0)
+            ..cubicTo(wid, -len * 0.25, wid * 0.8, -len, 0, -len)
+            ..cubicTo(-wid * 0.8, -len, -wid, -len * 0.25, 0, 0),
+          petal);
+      canvas.restore();
+    }
+    canvas.drawCircle(c, r * (0.16 + 0.1 * open), Paint()..color = const Color(0xFFFFC857));
+  }
+
+  @override
+  bool shouldRepaint(covariant _BudPainter old) => old.open != open || old.color != color;
+}
+
+/// Progression en fleur : un pétale se colore à chaque réponse.
+class PetalProgress extends StatelessWidget {
+  const PetalProgress({super.key, required this.done, required this.total, this.color = NsColors.pink, this.size = 120});
+  final int done, total;
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, children: [
+        TweenAnimationBuilder<double>(
+          tween: Tween(end: done.toDouble()),
+          duration: const Duration(milliseconds: 600),
+          curve: Curves.easeOutBack,
+          builder: (context, v, _) => CustomPaint(
+            size: Size.square(size),
+            painter: _PetalProgressPainter(v, math.max(total, 1), color),
+            child: SizedBox.square(
+              dimension: size,
+              child: Center(
+                child: Text('$done/$total', style: TextStyle(fontSize: size * 0.15, fontWeight: FontWeight.w900, color: darken(color, 0.2))),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(done >= total && total > 0 ? 'ta fleur est complète 🌸' : 'une réponse = un pétale',
+            style: const TextStyle(fontSize: 12, color: NsColors.sub, fontWeight: FontWeight.w700)),
+      ]);
+}
+
+class _PetalProgressPainter extends CustomPainter {
+  _PetalProgressPainter(this.done, this.total, this.color);
+  final double done;
+  final int total;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final R = size.shortestSide / 2;
+    final len = R * 0.62, wid = R * 2 * math.pi / total * 0.36;
+    for (var i = 0; i < total; i++) {
+      final fill = (done - i).clamp(0.0, 1.0);
+      canvas.save();
+      canvas.translate(c.dx, c.dy);
+      canvas.rotate(i * 2 * math.pi / total);
+      final path = Path()
+        ..moveTo(0, -R * 0.3)
+        ..cubicTo(wid, -R * 0.42, wid * 0.9, -R * 0.3 - len, 0, -R * 0.3 - len)
+        ..cubicTo(-wid * 0.9, -R * 0.3 - len, -wid, -R * 0.42, 0, -R * 0.3);
+      canvas.drawPath(path, Paint()..color = const Color(0xFFFBE3EE));
+      if (fill > 0) {
+        canvas.save();
+        canvas.scale(0.4 + 0.6 * fill);
+        canvas.drawPath(
+            path,
+            Paint()
+              ..shader = LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [color, lighten(color, 0.35)])
+                  .createShader(Rect.fromLTWH(-wid, -R, wid * 2, R)));
+        canvas.restore();
+      }
+      canvas.drawPath(path, Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..color = Colors.white);
+      canvas.restore();
+    }
+    canvas.drawCircle(c, R * 0.3, Paint()..color = Colors.white);
+    canvas.drawCircle(c, R * 0.3, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..color = const Color(0xFFFFC857));
+  }
+
+  @override
+  bool shouldRepaint(covariant _PetalProgressPainter old) => old.done != done || old.total != total || old.color != color;
 }
 
 // ------------------------------------------------------------------ écran de discussion
@@ -711,8 +875,10 @@ class _ReplyChipState extends State<_ReplyChip> {
 /// Mise en page : la scène de l'avatar (gauche sur grand écran, en haut sur téléphone) + la discussion.
 /// Le bas de la discussion vient du moteur : bulles de réponse, bouton micro, champ de texte.
 class AvatarChat extends StatefulWidget {
-  const AvatarChat({super.key, required this.engine, this.stageExtra, this.showInput = false, this.inputHint = 'Écris ta réponse…'});
+  const AvatarChat({super.key, required this.engine, this.stageExtra, this.showInput = false, this.inputHint = 'Écris ta réponse…', this.bloom});
   final ChatEngine engine;
+  /// Planète fleurie qui tourne derrière l'avatar (null = pas de planète).
+  final BloomPalette? bloom;
   final Widget? stageExtra;
   /// Champ de texte toujours visible (sinon seulement quand une réponse libre est attendue).
   final bool showInput;
@@ -798,7 +964,15 @@ class _AvatarChatState extends State<AvatarChat> {
         radius: 30,
         padding: const EdgeInsets.fromLTRB(4, 4, 14, 4),
         child: Row(children: [
-          TalkingAvatar(persona: p, talking: e.talking, size: 64),
+          widget.bloom == null
+              ? TalkingAvatar(persona: p, talking: e.talking, size: 64)
+              : SizedBox.square(
+                  dimension: 72,
+                  child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
+                    IgnorePointer(child: OverflowBox(maxWidth: 140, maxHeight: 140, child: BloomPlanet(palette: widget.bloom!, size: 140, turnSeconds: 30))),
+                    TalkingAvatar(persona: p, talking: e.talking, size: 64),
+                  ]),
+                ),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(p.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: NsColors.ink)),
@@ -810,14 +984,24 @@ class _AvatarChatState extends State<AvatarChat> {
         ]),
       );
     }
-    return ClayCard(
-      radius: 34,
-      lift: false,
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 22),
+    // Emna « flotte » à gauche, sans carte : face à face avec la discussion
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 16),
       child: SingleChildScrollView(
         child: Column(children: [
           Align(alignment: Alignment.topRight, child: mute),
-          TalkingAvatar(persona: p, talking: e.talking, size: 170),
+          if (widget.bloom == null)
+            TalkingAvatar(persona: p, talking: e.talking, size: 170)
+          else
+            // l'avatar devant sa planète fleurie qui tourne
+            SizedBox(
+              height: 230,
+              width: double.infinity,
+              child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
+                IgnorePointer(child: OverflowBox(maxWidth: 360, maxHeight: 360, child: BloomPlanet(palette: widget.bloom!, size: 360, turnSeconds: 36))),
+                TalkingAvatar(persona: p, talking: e.talking, size: 160),
+              ]),
+            ),
           Text(p.name, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: NsColors.ink, shadows: [Shadow(color: Colors.white, offset: Offset(0, 2))])),
           Text(p.role, textAlign: TextAlign.center, style: const TextStyle(color: NsColors.sub, fontWeight: FontWeight.w600)),
           const SizedBox(height: 12),
