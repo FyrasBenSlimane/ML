@@ -201,3 +201,12 @@ void stopListening() {
     } catch (_) {}
   }
 }
+
+/// Termine la phrase en cours en GARDANT ce qui a été entendu (stop) — stopListening, lui, l'abandonne (abort).
+void finishListening() {
+  final r = _rec;
+  if (r == null) return;
+  try {
+    r.callMethod('stop'.toJS);
+  } catch (_) {}
+}

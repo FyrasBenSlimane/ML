@@ -14,6 +14,8 @@ import 'package:neuroscan/parts/emna/risk_model.dart';
 import 'package:neuroscan/parts/emna/xai.dart';
 import 'package:neuroscan/parts/emna/fulla_model.dart';
 import 'package:neuroscan/parts/ryma/doctor_panel.dart';
+import 'package:neuroscan/parts/fyras/equilibre_panel.dart';
+import 'package:neuroscan/parts/najd/tri_panel.dart';
 
 /// Un cas envoyé par la caravane (données de démonstration).
 class _Case {
@@ -75,7 +77,17 @@ class _DoctorScreenState extends State<DoctorScreen> {
   bool _isDone(_Case c) => c.real ? _store.byUid(c.id)?.appointment != null : _done.contains(c.id);
   int _menu = 6; // on ouvre sur la Caravane (cas reçus)
   final Set<String> _done = {};
-  String _date = 'Lun. 30 nov.';
+  /// Les 3 prochains jours ouvrés (à partir de demain) : jamais une date passée.
+  static final List<String> _dates = () {
+    const j = ['Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.', 'Dim.'];
+    const m = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+    final out = <String>[];
+    for (var d = DateTime.now().add(const Duration(days: 1)); out.length < 3; d = d.add(const Duration(days: 1))) {
+      if (d.weekday <= 5) out.add('${j[d.weekday - 1]} ${d.day} ${m[d.month - 1]}');
+    }
+    return out;
+  }();
+  String _date = _dates.first;
   String _hour = '09:00';
   String _transport = 'Caravane rose';
   bool _banner = false;
@@ -136,8 +148,10 @@ class _DoctorScreenState extends State<DoctorScreen> {
     (Icons.light_mode_rounded, 'Table lumineuse'),
     (Icons.local_shipping_rounded, 'Caravane'),
     (Icons.favorite_rounded, 'Pinky Promise'),
+    (Icons.bloodtype_rounded, 'Fulla Équilibre'),
+    (Icons.science_rounded, 'Tri cytologie'),
   ];
-  static const _menuColors = [Color(0xFF9678DC), Color(0xFFF096BE), Color(0xFF6EC8AA), NsColors.pink, Color(0xFF3C82D2), Color(0xFFFFC94D), Color(0xFFFFB46E), Color(0xFFEC5F9F)];
+  static const _menuColors = [Color(0xFF9678DC), Color(0xFFF096BE), Color(0xFF6EC8AA), NsColors.pink, Color(0xFF3C82D2), Color(0xFFFFC94D), Color(0xFFFFB46E), Color(0xFFEC5F9F), NsColors.ok, Color(0xFF4C7BD8)];
 
   /// Contenu selon l'onglet : chaque partie a son propre module.
   Widget _page(bool wide) => switch (_menu) {
@@ -145,6 +159,8 @@ class _DoctorScreenState extends State<DoctorScreen> {
         4 => DoubleLecturePanel(key: const ValueKey('faycal'), wide: wide), // partie de Fayçal (double lecture ciblée + hérédité)
         5 || 6 => DoctorCaravane(key: const ValueKey('caravane'), wide: wide), // partie d'Emna (lames lumineuses + labo)
         7 => PinkyDoctorSpace(key: const ValueKey('ryma'), wide: wide), // partie de Ryma (Pinky Promise + salle de lecture de Richa)
+        8 => EquilibrePanel(key: const ValueKey('fyras'), wide: wide), // partie de Fyras (bilan sanguin + prévention)
+        9 => TriPanel(key: const ValueKey('najd'), wide: wide), // partie de Najd (tri cytologie)
         _ => KeyedSubtree(key: const ValueKey('emna'), child: _content(wide: wide)), // partie d'Emna (cas reçus, rendez-vous)
       };
 
@@ -233,10 +249,13 @@ class _DoctorScreenState extends State<DoctorScreen> {
     return Container(
       decoration: const BoxDecoration(color: kPrune),
       padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).padding.top + 10, 8, 10),
-      child: Row(children: [
+      // petits téléphones : boutons plus serrés (les 6 boutons et le logo tiennent dès 320 px)
+      child: IconButtonTheme(
+        data: IconButtonThemeData(style: IconButton.styleFrom(visualDensity: MediaQuery.sizeOf(context).width < 400 ? VisualDensity.compact : null)),
+        child: Row(children: [
         Image.asset('assets/images/logo.png', width: 36),
         const SizedBox(width: 8),
-        // « Fulla » en grand, « médecin » dessous : tient à côté des 5 boutons, même sur un petit téléphone
+        // « Fulla » en grand, « médecin » dessous : tient à côté des 6 boutons, même sur un petit téléphone
         const Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Text('Fulla', maxLines: 1, style: TextStyle(fontSize: 20, height: 1.1, fontWeight: FontWeight.w900, color: Color(0xFFFFB3D4))),
@@ -263,12 +282,22 @@ class _DoctorScreenState extends State<DoctorScreen> {
           onPressed: () => setState(() => _menu = _menu == 7 ? 6 : 7),
           icon: const Icon(Icons.favorite_rounded, color: Color(0xFFFFB3D4)),
         ),
+        // Fyras et Najd réunis dans un seul bouton : la barre tient sur un petit téléphone
+        PopupMenuButton<int>(
+          tooltip: 'Autres outils',
+          icon: Icon(_menu == 8 ? Icons.bloodtype_rounded : _menu == 9 ? Icons.science_rounded : Icons.apps_rounded, color: const Color(0xFFFFB3D4)),
+          onSelected: (i) => setState(() => _menu = i),
+          itemBuilder: (_) => const [
+            PopupMenuItem(value: 8, child: ListTile(leading: Icon(Icons.bloodtype_rounded, color: NsColors.ok), title: Text('Fulla Équilibre'), subtitle: Text('bilan sanguin · Fyras'))),
+            PopupMenuItem(value: 9, child: ListTile(leading: Icon(Icons.science_rounded, color: Color(0xFF4C7BD8)), title: Text('Tri cytologie'), subtitle: Text('lames · Najd'))),
+          ],
+        ),
         IconButton(
           tooltip: 'Changer de session',
           onPressed: () => switchSession(context),
           icon: const Icon(Icons.swap_horiz_rounded, color: Color(0xFFFFB3D4)),
         ),
-      ]),
+      ])),
     );
   }
 
@@ -719,7 +748,7 @@ class _DoctorScreenState extends State<DoctorScreen> {
         const Divider(height: 34),
         const Text('Décision', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: NsColors.ink)),
         const SizedBox(height: 10),
-        _choices('Date', ['Lun. 30 nov.', 'Mar. 1 déc.', 'Jeu. 3 déc.'], _date, (v) => setState(() => _date = v)),
+        _choices('Date', _dates, _date, (v) => setState(() => _date = v)),
         _choices('Heure', ['09:00', '11:00', '14:30'], _hour, (v) => setState(() => _hour = v)),
         _choices('Transport', ['Caravane rose', 'Taxi collectif', 'Par ses moyens'], _transport, (v) => setState(() => _transport = v)),
         const SizedBox(height: 14),

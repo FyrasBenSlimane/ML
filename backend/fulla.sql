@@ -131,3 +131,13 @@ CREATE TABLE IF NOT EXISTS messages (
   created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (uid) REFERENCES patients(uid) ON DELETE CASCADE
 );
+
+-- Bilans sanguins (partie de Fyras) : à part des réponses du questionnaire (api.php la crée aussi tout seul)
+CREATE TABLE IF NOT EXISTS bilans (
+  id          INT AUTO_INCREMENT PRIMARY KEY,
+  uid         CHAR(8) NOT NULL,
+  date_key    VARCHAR(40) NOT NULL,               -- « Bilan sanguin · AAAA-MM-JJ »
+  data        VARCHAR(255) NOT NULL,              -- BMI=..;Glucose=..;Insulin=..;Resistin=..;score=..;programme=0|1
+  created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (uid) REFERENCES patients(uid) ON DELETE CASCADE
+);

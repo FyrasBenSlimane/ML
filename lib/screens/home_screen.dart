@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../widgets/space.dart';
@@ -7,8 +9,9 @@ import '../store.dart';
 import '../widgets/uid_badge.dart';
 import 'soin_screen.dart';
 import '../widgets/fx3d.dart';
-import 'bientot_screen.dart';
 import 'package:neuroscan/parts/faycal/famille_screen.dart';
+import 'package:neuroscan/parts/fyras/equilibre_screen.dart';
+import 'package:neuroscan/parts/najd/tri_screen.dart';
 import 'package:neuroscan/parts/ryma/pinky_floating_planet.dart';
 import 'package:neuroscan/parts/ryma/pinky_home.dart';
 import 'package:neuroscan/theme.dart';
@@ -86,7 +89,11 @@ class HomeScreen extends StatelessWidget {
             final unseen = me?.carePlan != null && !me!.carePlan!.seenByPatient;
             final wide = box.maxWidth > 760;
             // 6 planètes de même taille : une par membre du groupe
-            final size = wide ? (box.maxWidth / 6.2).clamp(130.0, 210.0) : (box.maxWidth / 2.8).clamp(110.0, 170.0);
+            // ordinateur : 2 rangées de planètes doivent tenir sous l'en-tête (et ses bandeaux) sans couper le haut
+            final banners = (me != null && me.messages.isNotEmpty) || unseen ? 70.0 : 0.0;
+            final size = wide
+                ? math.min((box.maxWidth / 6.2).clamp(130.0, 210.0), ((box.maxHeight - 230 - banners) / 2.5).clamp(110.0, 210.0))
+                : (box.maxWidth / 2.8).clamp(110.0, 170.0);
             final planets = [
               FloatingPlanet(
                 image: 'assets/images/planet.png', size: size, glow: const Color(0xFFFF5FA2), spinSeconds: 18, floatPhase: 0,
@@ -108,13 +115,13 @@ class HomeScreen extends StatelessWidget {
               PinkyFloatingPlanet(size: size, floatPhase: 1, onTap: () => _open(context, const PinkyPromise())), // partie de Ryma : sa planète animée
               FloatingPlanet(
                 image: 'assets/images/planet_bleue.png', size: size, glow: const Color(0xFF7FA6F0), spinSeconds: 34, floatPhase: 3,
-                label: 'Planète Azur', sublabel: 'Naj · bientôt',
-                onTap: () => _open(context, const BientotScreen(planet: 'Planète Azur', image: 'assets/images/planet_bleue.png', member: 'Naj', color: Color(0xFF4C7BD8))),
+                label: 'Planète Azur', sublabel: 'Najd · tri cytologie',
+                onTap: () => _open(context, const TriScreen()),
               ),
               FloatingPlanet(
                 image: 'assets/images/planet_menthe.png', size: size, glow: const Color(0xFF7FD6B0), spinSeconds: 30, floatPhase: 5,
-                label: 'Planète Menthe', sublabel: 'Fyras · bientôt',
-                onTap: () => _open(context, const BientotScreen(planet: 'Planète Menthe', image: 'assets/images/planet_menthe.png', member: 'Fyras', color: NsColors.ok)),
+                label: 'Planète Menthe', sublabel: 'Fyras · mon équilibre',
+                onTap: () => _open(context, const EquilibreScreen()),
               ),
             ];
             return Column(children: [
@@ -161,6 +168,8 @@ class HomeScreen extends StatelessWidget {
                 ),
               if (FullaStore.instance.currentUid != null)
                 Padding(padding: const EdgeInsets.only(top: 8), child: UidBadge(uid: FullaStore.instance.currentUid!)),
+              // message et plan de soin côte à côte : les 6 planètes gardent leur place
+              Wrap(alignment: WrapAlignment.center, spacing: 12, children: [
               if (me != null && me.messages.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 10),
@@ -206,6 +215,7 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ),
                 ),
+              ]),
               Expanded(
                 child: Center(
                   child: SingleChildScrollView(

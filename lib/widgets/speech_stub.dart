@@ -62,3 +62,6 @@ bool get canListen => false;
 void startListening({required void Function(String text, bool isFinal) onResult, required void Function() onEnd, void Function(String error)? onError}) => onEnd();
 
 void stopListening() {}
+
+/// Termine la phrase en cours en gardant ce qui a été entendu (sans micro ici : rien à faire).
+void finishListening() {}
